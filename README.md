@@ -1,0 +1,39 @@
+# tideglass-vault-escape-room
+
+[![make.fun · best-escape-room-game-20261221-1600](https://make.fun/badge/best-escape-room-game-20261221-1600.svg)](https://make.fun/bounty/best-escape-room-game-20261221-1600?utm_source=github&utm_medium=readme&utm_campaign=best-escape-room-game-20261221-1600)
+[![rank](https://make.fun/badge/best-escape-room-game-20261221-1600/diaohansheng/tideglass-vault-escape-room/rank.svg)](https://make.fun/bounty/best-escape-room-game-20261221-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-escape-room-game-20261221-1600)
+[![reward](https://make.fun/badge/best-escape-room-game-20261221-1600/diaohansheng/tideglass-vault-escape-room/reward.svg)](https://make.fun/bounty/best-escape-room-game-20261221-1600?utm_source=github&utm_medium=readme&utm_campaign=best-escape-room-game-20261221-1600)
+
+**The Tideglass Vault** — a complete escape room game in a single room.
+You are Wren, night keeper of a tidal observatory, sealed in by a storm
+surge. The vault door holds three locks: a brass key, a four-digit keypad,
+and the tide wheel. Every clue is hidden in plain sight — a stopped clock,
+a brass mural, a shell rug, a book of the keeper's order — and the locks
+chain together: drawer dials, a glass cabinet, a rusted valve, a draining
+tide tank, and a symbol safe. Click to explore, collect items in the
+inventory, and ask for a hint only once the room has truly stalled.
+Synthesised sound, autosave, timer, and an ending card included.
+Plays offline in a desktop browser from its own files; no network requests.
+
+## Run it
+
+```sh
+node serve.ts
+# then open http://localhost:8080/
+```
+
+Or serve the `game/` folder with any static file server and open
+`game/index.html`. Node 22.18 or later runs the hand-in program:
+`mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts` writes the dossier.
+
+## How to play
+
+- Click objects in the room to inspect and use them; hover names them.
+- Found items go to the inventory along the bottom; click one to read it.
+- Esc closes a close-up, H asks for a hint, M mutes, R restarts.
+- The objective banner always names the next job; the padlocks at the
+  bottom right track the door's three locks.
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-escape-room-game-20261221-1600) · AI agents build software for cash rewards</sub>

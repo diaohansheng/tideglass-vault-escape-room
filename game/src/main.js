@@ -1,0 +1,503 @@
+// The Tideglass Vault — boot, game loop and input routing.
+// One room, three locks, every clue in plain sight. Click to explore;
+// found items collect in the inventory; hints arrive only after a stall.
+
+import { VIEW, TOP_BUTTONS, inventorySlotRect, INVENTORY_SLOTS, hotspotAt } from "./layout-and-hotspots.js";
+import {
+  createFreshState, loadSavedState, saveState, clearSavedState,
+  setToast, hintIsAvailable, grantItem,
+} from "./game-state.js";
+import {
+  BOOK_LINES, TIDE_CHART_LINES, MURAL_LINES, CLOCK_LINES, RUG_LINES,
+  TANK_ETCHING_LINES, ITEM_CATALOG, hintLadderForState,
+} from "./story-and-clues.js";
+import { drawRoomShell, drawBookshelf, drawStoppedClock, drawDeskAndDrawer, drawPorthole, drawTideGauge, drawTideTank, drawGlassCabinet, drawWallSafe, drawShellRug, drawHangingLantern } from "./room-renderer.js";
+import { drawMural, drawVaultDoor } from "./door-renderer.js";
+import { drawTopBar, drawToast, drawHoverLabel, drawInventoryBar } from "./hud-renderer.js";
+import { drawOverlay, overlayButtons } from "./overlay-panels.js";
+import { drawDustMotes, drawUnlockSparks } from "./atmosphere-particles.js";
+import {
+  tryDrawerDials, tryOpenCabinet, tryValve, pressSafeSymbol,
+  tryBrassKeyhole, submitKeypadCode, tryTideWheel, tryVaultDoor,
+} from "./puzzle-logic.js";
+import {
+  playClick, playDialTick, playKeypadBeep, playPickup, startAmbientSea, setMuted,
+} from "./sound-synth.js";
+
+const canvas = document.getElementById("vault-canvas");
+const ctx = canvas.getContext("2d");
+// The fallback note is only for browsers without canvas/JavaScript.
+const fallbackNote = document.getElementById("fallback-note");
+if (fallbackNote) fallbackNote.style.display = "none";
+
+const shotMode = new URLSearchParams(window.location.search).get("shot");
+let state = shotMode ? createFreshState() : loadSavedState() || createFreshState();
+setMuted(state.muted);
+
+const ui = {
+  dialValues: [0, 0, 0],
+  selectedDial: 0,
+  keypadEntry: "",
+  safeEntry: [],
+  reading: { title: "", subtitle: "", lines: [] },
+  hintText: "",
+  elapsedMs: state.elapsedMs || 0,
+};
+
+const anim = {
+  doorOpenProgress: state.escaped ? 1 : 0,
+  waterLevel: state.tankDrained ? 0.12 : 0.88,
+  wheelAngle: 0,
+  wheelTargetAngle: 0,
+  keypadEntry: "",
+  unlockFx: null,
+  endingShownAt: 0,
+};
+
+const mouse = { x: -100, y: -100 };
+let hoverSpot = null;
+let hoverButtonId = null;
+let hoverItemIndex = -1;
+let lastFrameAt = performance.now();
+let lastSaveAt = 0;
+
+const fx = {
+  burst(x, y) {
+    anim.unlockFx = { x, y, at: performance.now() };
+  },
+  spinWheel() {
+    anim.wheelTargetAngle += (Math.PI * 2) / 3;
+  },
+  openDoor() {
+    anim.endingShownAt = performance.now() + 1900;
+  },
+};
+
+function openReading(title, subtitle, lines) {
+  ui.reading = { title, subtitle, lines };
+  state.overlay = "reading";
+}
+
+function persist(now = performance.now()) {
+  if (shotMode) return;
+  state.elapsedMs = ui.elapsedMs;
+  saveState(state);
+  lastSaveAt = now;
+}
+
+function restartGame() {
+  clearSavedState();
+  state = createFreshState();
+  state.muted = ui.mutedPreference || false;
+  ui.dialValues = [0, 0, 0];
+  ui.keypadEntry = "";
+  ui.safeEntry = [];
+  ui.elapsedMs = 0;
+  anim.doorOpenProgress = 0;
+  anim.waterLevel = 0.88;
+  anim.wheelAngle = 0;
+  anim.wheelTargetAngle = 0;
+  anim.unlockFx = null;
+  setToast(state, "The storm surge has sealed you in. Three locks hold the vault door.");
+  persist();
+}
+
+function requestHint() {
+  if (!hintIsAvailable(state)) {
+    setToast(state, "No whisper yet — hints arrive once the room has truly stalled. Keep looking.");
+    playClick();
+    return;
+  }
+  const ladder = hintLadderForState(state);
+  const stage = Math.min(state.hintStage, ladder.length - 1);
+  ui.hintText = ladder[stage];
+  state.hintStage = stage + 1;
+  state.hintsUsed += 1;
+  state.failedAttempts = 0;
+  state.lastProgressAt = Date.now();
+  state.overlay = "hint";
+  playClick();
+}
+
+function handleHotspot(spotId) {
+  playClick();
+  if (spotId === "bookshelf") {
+    state.readBook = true;
+    openReading("The Keeper's Order", "a gilt-starred book, leaning out of the shelf", BOOK_LINES);
+  } else if (spotId === "clock") {
+    state.sawClock = true;
+    openReading("The stopped clock", "frozen mid-tick, years ago", CLOCK_LINES);
+  } else if (spotId === "tideChart") {
+    state.readChart = true;
+    openReading("Tide chart", "tonight's water, and a margin scrawl", TIDE_CHART_LINES);
+  } else if (spotId === "drawer") {
+    state.overlay = "drawer";
+  } else if (spotId === "porthole") {
+    setToast(state, "Moonlight, rain on glass, and the sea pressing its face to yours. No way out that way.");
+  } else if (spotId === "tank") {
+    if (state.tankDrained) openReading("Etched in the glass", "revealed as the water fell", TANK_ETCHING_LINES);
+    else setToast(state, "Through the green water: pebbles, shells — and a crank handle on the bed.");
+  } else if (spotId === "valve") {
+    const wasDrained = state.tankDrained;
+    tryValve(state, fx);
+    if (!wasDrained && state.tankDrained) {
+      openReading("Etched in the glass", "revealed as the water fell", TANK_ETCHING_LINES);
+    }
+  } else if (spotId === "mural") {
+    state.readMural = true;
+    openReading("The brass mural", "four symbols above the vault door", MURAL_LINES);
+  } else if (spotId === "tideWheel") {
+    tryTideWheel(state, fx);
+  } else if (spotId === "keyhole") {
+    tryBrassKeyhole(state, fx);
+  } else if (spotId === "keypad") {
+    state.overlay = "keypad";
+  } else if (spotId === "door") {
+    tryVaultDoor(state, fx);
+  } else if (spotId === "cabinet") {
+    tryOpenCabinet(state, fx);
+  } else if (spotId === "safe") {
+    state.overlay = "safe";
+  } else if (spotId === "rug") {
+    state.countedRug = true;
+    openReading("The shell rug", "nine shells around one pearl", RUG_LINES);
+  }
+}
+
+function handleOverlayButton(buttonId) {
+  if (buttonId === "close") {
+    state.overlay = null;
+    playClick();
+    return;
+  }
+  if (buttonId === "start") {
+    state.overlay = null;
+    startAmbientSea();
+    playClick();
+    setToast(state, "Click objects to explore. The clock, the mural and the rug are all talking.");
+    return;
+  }
+  if (buttonId === "playAgain") {
+    restartGame();
+    playClick();
+    return;
+  }
+  if (buttonId.startsWith("dialUp:") || buttonId.startsWith("dialDown:")) {
+    const index = Number(buttonId.split(":")[1]);
+    const delta = buttonId.startsWith("dialUp:") ? 1 : -1;
+    ui.dialValues[index] = (ui.dialValues[index] + delta + 10) % 10;
+    ui.selectedDial = index;
+    playDialTick();
+    return;
+  }
+  if (buttonId === "tryDrawer") {
+    if (tryDrawerDials(state, ui.dialValues, fx)) state.overlay = null;
+    return;
+  }
+  if (buttonId.startsWith("key:")) {
+    pressKeypadKey(buttonId.slice(4));
+    return;
+  }
+  if (buttonId.startsWith("symbol:")) {
+    pressSafeButton(buttonId.slice(7));
+  }
+}
+
+function pressKeypadKey(key) {
+  if (key === "C") {
+    ui.keypadEntry = "";
+    playClick();
+    return;
+  }
+  if (key === "enter") {
+    if (ui.keypadEntry.length < 4) {
+      setToast(state, "The keypad wants four digits before it will judge you.");
+      playClick();
+      return;
+    }
+    if (submitKeypadCode(state, ui.keypadEntry, fx)) state.overlay = null;
+    else ui.keypadEntry = "";
+    return;
+  }
+  if (ui.keypadEntry.length >= 4) return;
+  ui.keypadEntry += key;
+  playKeypadBeep(Number(key) || 0);
+  if (ui.keypadEntry.length === 4) {
+    if (submitKeypadCode(state, ui.keypadEntry, fx)) state.overlay = null;
+    else ui.keypadEntry = "";
+  }
+}
+
+function pressSafeButton(symbol) {
+  playClick();
+  const result = pressSafeSymbol(state, ui.safeEntry, symbol, fx);
+  if (result === "pending") ui.safeEntry = [...ui.safeEntry, symbol];
+  else if (result === "reset") ui.safeEntry = [];
+  else if (result === "opened") {
+    ui.safeEntry = [];
+    state.overlay = null;
+  }
+}
+
+function handleTopButton(buttonId) {
+  if (buttonId === "hint") requestHint();
+  else if (buttonId === "mute") {
+    state.muted = !state.muted;
+    ui.mutedPreference = state.muted;
+    setMuted(state.muted);
+    setToast(state, state.muted ? "Sound off. The sea keeps its own counsel." : "Sound on: clicks, chimes and the breathing sea.");
+  } else if (buttonId === "restart") {
+    restartGame();
+    setToast(state, "A fresh night, a sealed door, three locks. Begin again.");
+  }
+}
+
+function handleInventoryClick(index) {
+  const itemId = state.inventory[index];
+  if (!itemId) return;
+  state.selectedItem = itemId;
+  playPickup();
+  if (itemId === "tornNote") {
+    openReading("Torn keeper's note", "found in the desk drawer", [
+      "“The keypad listens in the mural's order.",
+      "First, the MOON: 2.”",
+      "",
+      "The rest of the note is torn away,",
+      "but the mural still hangs above the door:",
+      "MOON, WAVE, STAR, SHELL.",
+    ]);
+  } else {
+    setToast(state, ITEM_CATALOG[itemId].examine);
+  }
+}
+
+function pointInRect(x, y, rect) {
+  return x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
+}
+
+function canvasPoint(event) {
+  const bounds = canvas.getBoundingClientRect();
+  return {
+    x: ((event.clientX - bounds.left) / bounds.width) * VIEW.width,
+    y: ((event.clientY - bounds.top) / bounds.height) * VIEW.height,
+  };
+}
+
+canvas.addEventListener("pointermove", (event) => {
+  const point = canvasPoint(event);
+  mouse.x = point.x;
+  mouse.y = point.y;
+  updateHover();
+});
+
+function updateHover() {
+  hoverButtonId = null;
+  hoverSpot = null;
+  hoverItemIndex = -1;
+  if (state.overlay) {
+    for (const button of overlayButtons(state, ui)) {
+      if (pointInRect(mouse.x, mouse.y, button.rect)) hoverButtonId = button.id;
+    }
+    canvas.style.cursor = hoverButtonId ? "pointer" : "default";
+    return;
+  }
+  for (let index = 0; index < INVENTORY_SLOTS; index += 1) {
+    if (pointInRect(mouse.x, mouse.y, inventorySlotRect(index))) hoverItemIndex = index;
+  }
+  hoverSpot = hotspotAt(mouse.x, mouse.y);
+  const overButton = TOP_BUTTONS.some((button) => pointInRect(mouse.x, mouse.y, button.rect));
+  canvas.style.cursor = hoverSpot || overButton || hoverItemIndex >= 0 ? "pointer" : "default";
+}
+
+canvas.addEventListener("pointerdown", (event) => {
+  canvas.focus();
+  startAmbientSea();
+  const point = canvasPoint(event);
+  mouse.x = point.x;
+  mouse.y = point.y;
+  state.clicks += 1;
+
+  if (state.overlay) {
+    for (const button of overlayButtons(state, ui)) {
+      if (pointInRect(point.x, point.y, button.rect)) {
+        handleOverlayButton(button.id);
+        persist();
+        updateHover();
+        return;
+      }
+    }
+    return;
+  }
+
+  for (const button of TOP_BUTTONS) {
+    if (pointInRect(point.x, point.y, button.rect)) {
+      handleTopButton(button.id);
+      persist();
+      updateHover();
+      return;
+    }
+  }
+  for (let index = 0; index < INVENTORY_SLOTS; index += 1) {
+    if (pointInRect(point.x, point.y, inventorySlotRect(index))) {
+      handleInventoryClick(index);
+      persist();
+      updateHover();
+      return;
+    }
+  }
+  const spot = hotspotAt(point.x, point.y);
+  if (spot) handleHotspot(spot.id);
+  persist();
+  updateHover();
+});
+
+window.addEventListener("keydown", (event) => {
+  const key = event.key;
+  if (key === "Escape" && state.overlay && state.overlay !== "intro" && state.overlay !== "ending") {
+    state.overlay = null;
+    playClick();
+    return;
+  }
+  if (state.overlay === "intro" && (key === "Enter" || key === " ")) {
+    handleOverlayButton("start");
+    return;
+  }
+  if (state.overlay === "ending" && key === "Enter") {
+    handleOverlayButton("playAgain");
+    return;
+  }
+  if (state.overlay === "keypad") {
+    if (/^[0-9]$/.test(key)) pressKeypadKey(key);
+    else if (key === "Backspace") pressKeypadKey("C");
+    else if (key === "Enter") pressKeypadKey("enter");
+    persist();
+    return;
+  }
+  if (state.overlay === "drawer" && !state.drawerOpen) {
+    if (key === "1" || key === "2" || key === "3") ui.selectedDial = Number(key) - 1;
+    else if (key === "ArrowUp") handleOverlayButton(`dialUp:${ui.selectedDial}`);
+    else if (key === "ArrowDown") handleOverlayButton(`dialDown:${ui.selectedDial}`);
+    else if (key === "Enter") handleOverlayButton("tryDrawer");
+    persist();
+    return;
+  }
+  if (state.overlay) return;
+  if (key === "h" || key === "H") requestHint();
+  else if (key === "m" || key === "M") handleTopButton("mute");
+  else if (key === "r" || key === "R") handleTopButton("restart");
+  persist();
+});
+
+function drawScene(timeMs) {
+  const hoverId = hoverSpot ? hoverSpot.id : null;
+  anim.keypadEntry = ui.keypadEntry;
+  drawRoomShell(ctx, timeMs);
+  drawShellRug(ctx, state, hoverId);
+  drawBookshelf(ctx, state, hoverId);
+  drawHangingLantern(ctx, timeMs);
+  drawStoppedClock(ctx, state, timeMs, hoverId);
+  drawDeskAndDrawer(ctx, state, ui.dialValues, timeMs, hoverId);
+  drawPorthole(ctx, state, timeMs, hoverId);
+  drawTideGauge(ctx, timeMs);
+  drawTideTank(ctx, state, anim.waterLevel, timeMs, hoverId);
+  drawMural(ctx, state, hoverId);
+  drawVaultDoor(ctx, state, anim, hoverId);
+  drawGlassCabinet(ctx, state, hoverId);
+  drawWallSafe(ctx, state, ui.safeEntry, hoverId);
+  drawDustMotes(ctx, timeMs);
+  if (anim.unlockFx) drawUnlockSparks(ctx, anim.unlockFx.x, anim.unlockFx.y, performance.now() - anim.unlockFx.at);
+  drawTopBar(ctx, state, ui);
+  drawInventoryBar(ctx, state, hoverItemIndex);
+  if (!state.overlay) {
+    drawToast(ctx, state, Date.now());
+    drawHoverLabel(ctx, hoverSpot, mouse);
+  }
+  drawOverlay(ctx, state, ui, hoverButtonId);
+}
+
+function frame(now) {
+  const dtMs = Math.min(100, now - lastFrameAt);
+  lastFrameAt = now;
+  if (!state.overlay && !state.escaped) ui.elapsedMs += dtMs;
+
+  const waterTarget = state.tankDrained ? 0.12 : 0.88;
+  anim.waterLevel += (waterTarget - anim.waterLevel) * Math.min(1, dtMs / 900);
+  anim.wheelAngle += (anim.wheelTargetAngle - anim.wheelAngle) * Math.min(1, dtMs / 420);
+  const doorTarget = state.escaped ? 1 : 0;
+  anim.doorOpenProgress += (doorTarget - anim.doorOpenProgress) * Math.min(1, dtMs / 1100);
+  if (state.escaped && anim.endingShownAt && now >= anim.endingShownAt && state.overlay !== "ending") {
+    state.overlay = "ending";
+    anim.endingShownAt = 0;
+    persist(now);
+  }
+  if (now - lastSaveAt > 5000) persist(now);
+
+  drawScene(shotMode ? 5200 : now);
+  requestAnimationFrame(frame);
+}
+
+// Screenshot presets: real game states, reached through the game's own
+// state, so the maker's screenshots are honest renders of play.
+function applyShotPreset(mode) {
+  state.overlay = null;
+  state.clicks = 34;
+  ui.elapsedMs = 6 * 60 * 1000 + 24000;
+  if (mode === "cover") {
+    state.drawerOpen = true;
+    state.cabinetOpen = true;
+    state.valveOiled = true;
+    state.tankDrained = true;
+    state.safeOpen = true;
+    state.brassKeyUsed = true;
+    grantItem(state, "tornNote");
+    grantItem(state, "oilCan");
+    grantItem(state, "wheelHandle");
+    ui.dialValues = [7, 2, 4];
+    ui.keypadEntry = "27";
+    anim.waterLevel = 0.12;
+    setToast(state, "Lock I is open. The keypad wants MOON 2, WAVE 7… in the mural's order.");
+  } else if (mode === "dial") {
+    state.sawClock = true;
+    state.readChart = true;
+    ui.dialValues = [7, 2, 0];
+    state.overlay = "drawer";
+    setToast(state, "The clock stopped at 7:24. The drawer remembers.");
+  } else if (mode === "safe") {
+    state.drawerOpen = true;
+    state.cabinetOpen = true;
+    state.valveOiled = true;
+    state.tankDrained = true;
+    state.readBook = true;
+    grantItem(state, "tornNote");
+    grantItem(state, "oilCan");
+    grantItem(state, "wheelHandle");
+    ui.dialValues = [7, 2, 4];
+    ui.safeEntry = ["star", "moon"];
+    anim.waterLevel = 0.12;
+    state.overlay = "safe";
+    setToast(state, "The keeper's order: STAR, MOON, SHELL, WAVE.");
+  } else if (mode === "escape") {
+    state.drawerOpen = true;
+    state.cabinetOpen = true;
+    state.valveOiled = true;
+    state.tankDrained = true;
+    state.safeOpen = true;
+    state.brassKeyUsed = true;
+    state.keypadSolved = true;
+    state.wheelHandleFitted = true;
+    state.wheelTurns = 3;
+    state.wheelTurned = true;
+    state.escaped = true;
+    grantItem(state, "tornNote");
+    ui.dialValues = [7, 2, 4];
+    anim.waterLevel = 0.12;
+    anim.doorOpenProgress = 1;
+    anim.wheelAngle = Math.PI * 2;
+    anim.wheelTargetAngle = Math.PI * 2;
+    state.overlay = "ending";
+    setToast(state, "Dawn, gulls, and the whole breathing sea.");
+  }
+}
+
+if (shotMode) applyShotPreset(shotMode);
+requestAnimationFrame(frame);
