@@ -36,6 +36,10 @@ import {
   playUnlockStinger, playLightningStinger, playDawnResolution, resetSuspenseScore,
 } from "./suspense-music-score.js";
 import { lightningFlash } from "./suspense-atmosphere.js";
+import {
+  drawPainterlyWallTexture, drawPainterlyFloorTexture, drawContactShadows,
+  drawGlassAndBrassFinish, drawPainterlyGrade,
+} from "./painterly-finish.js";
 import { drawLoreObjects } from "./lore-objects.js";
 import { tryCombineItems, refuseCombine } from "./item-combining.js";
 
@@ -505,6 +509,9 @@ function drawScene(timeMs) {
   }
   anim.keypadEntry = ui.keypadEntry;
   drawRoomShell(ctx, timeMs);
+  drawPainterlyWallTexture(ctx);
+  drawPainterlyFloorTexture(ctx, timeMs);
+  drawContactShadows(ctx);
   drawKeeperScrawls(ctx);
   drawShellRug(ctx, state, hoverId);
   drawFallenChairAndLetters(ctx);
@@ -526,6 +533,8 @@ function drawScene(timeMs) {
   drawDoorFog(ctx, timeMs, anim.doorOpenProgress);
   drawDustMotes(ctx, timeMs);
   drawStormGrade(ctx, timeMs);
+  drawGlassAndBrassFinish(ctx, timeMs);
+  drawPainterlyGrade(ctx, lightningFlash(timeMs));
   drawDawnWash(timeMs);
   ctx.restore();
   if (anim.unlockFx) drawUnlockSparks(ctx, anim.unlockFx.x, anim.unlockFx.y, performance.now() - anim.unlockFx.at);

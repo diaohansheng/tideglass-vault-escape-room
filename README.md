@@ -36,7 +36,14 @@ starting on first click and silenced with M. The refined edition adds
 brushed-brass panels with rivets, an aged-paper keeper's log, machined
 keypad and symbol keys, wood grain and wall moulding, panel entrance
 transitions, and a dawn wash as the door opens. Autosave, timer, and
-an ending card included.
+an ending card included. The painterly edition lays a hand-painted
+finish over the room: brush-stroke dabs and hairline cracks on damp
+stone, salt bloom along the skirting, wet floorboard reflections under
+the porthole moon and lanterns, contact shadows grounding every piece
+of furniture, diagonal sheen on the tide-tank and cabinet glass,
+verdigris patina freckling the vault-door brass, machined bevels with
+worn edges on the close-up panels, and a split-tone grade with film
+grain that keeps the door the focal point.
 Plays offline in a desktop browser from its own files; no network requests.
 
 ## Run it

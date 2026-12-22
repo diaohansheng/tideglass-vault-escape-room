@@ -67,6 +67,32 @@ function drawPanelShell(ctx, title, subtitle, titleSize = 30) {
   fillRounded(ctx, PANEL.x, PANEL.y, PANEL.w, PANEL.h, 18, rake);
   strokeRounded(ctx, PANEL.x, PANEL.y, PANEL.w, PANEL.h, 18, PALETTE.brass, 3);
   strokeRounded(ctx, PANEL.x + 10, PANEL.y + 10, PANEL.w - 20, PANEL.h - 20, 13, "rgba(201,164,92,0.4)", 1.6);
+  // Machined bevel: bright worn top edge, dark engraved groove below it,
+  // and verdigris freckles where hands have polished the brass rim.
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,236,190,0.55)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(PANEL.x + 22, PANEL.y + 2);
+  ctx.lineTo(PANEL.x + PANEL.w - 22, PANEL.y + 2);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(0,0,0,0.45)";
+  ctx.beginPath();
+  ctx.moveTo(PANEL.x + 16, PANEL.y + PANEL.h - 3);
+  ctx.lineTo(PANEL.x + PANEL.w - 16, PANEL.y + PANEL.h - 3);
+  ctx.stroke();
+  let wearSeed = 987654;
+  const wearRand = () => { wearSeed = (wearSeed * 1103515245 + 12345) % 2147483648; return wearSeed / 2147483648; };
+  for (let i = 0; i < 90; i += 1) {
+    const edge = wearRand();
+    const wx = edge < 0.5 ? PANEL.x + wearRand() * PANEL.w : (wearRand() > 0.5 ? PANEL.x + 3 : PANEL.x + PANEL.w - 3);
+    const wy = edge < 0.5 ? (wearRand() > 0.5 ? PANEL.y + 3 : PANEL.y + PANEL.h - 3) : PANEL.y + wearRand() * PANEL.h;
+    ctx.fillStyle = wearRand() > 0.4 ? "rgba(84,168,150,0.22)" : "rgba(255,232,178,0.20)";
+    ctx.beginPath();
+    ctx.arc(wx, wy, 0.8 + wearRand() * 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
   drawCornerRivets(ctx, PANEL.x, PANEL.y, PANEL.w, PANEL.h, 17, 4.5);
   ctx.save();
   if ("letterSpacing" in ctx) ctx.letterSpacing = "3px";
