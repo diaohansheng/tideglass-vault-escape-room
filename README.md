@@ -12,6 +12,8 @@ a brass mural, a shell rug, a book of the keeper's order — and the locks
 chain together: drawer dials, a glass cabinet, a rusted valve, a draining
 tide tank, and a symbol safe. Click to explore, collect items in the
 inventory, and ask for a hint only once the room has truly stalled.
+A storm presses on the glass: lightning, fog under the door, a portrait
+whose eyes follow you, and the last keeper's log entry to explain none of it.
 Five shards of glowing sea glass hide around the room for collectors;
 the ending ranks your escape by shards found, time, clicks and hints.
 Synthesised sound, autosave, timer, and an ending card included.

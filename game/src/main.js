@@ -17,6 +17,10 @@ import { drawTopBar, drawToast, drawHoverLabel, drawInventoryBar } from "./hud-r
 import { drawOverlay, overlayButtons } from "./overlay-panels.js";
 import { drawDustMotes, drawUnlockSparks } from "./atmosphere-particles.js";
 import {
+  drawKeeperScrawls, drawCobwebs, drawKeeperPortrait,
+  drawFallenChairAndLetters, drawDoorFog, drawStormGrade,
+} from "./suspense-atmosphere.js";
+import {
   tryDrawerDials, tryOpenCabinet, tryValve, pressSafeSymbol,
   tryBrassKeyhole, submitKeypadCode, tryTideWheel, tryVaultDoor,
 } from "./puzzle-logic.js";
@@ -404,7 +408,9 @@ function drawScene(timeMs) {
   const hoverId = hoverSpot ? hoverSpot.id : null;
   anim.keypadEntry = ui.keypadEntry;
   drawRoomShell(ctx, timeMs);
+  drawKeeperScrawls(ctx);
   drawShellRug(ctx, state, hoverId);
+  drawFallenChairAndLetters(ctx);
   drawBookshelf(ctx, state, hoverId);
   drawHangingLantern(ctx, timeMs);
   drawStoppedClock(ctx, state, timeMs, hoverId);
@@ -416,8 +422,12 @@ function drawScene(timeMs) {
   drawVaultDoor(ctx, state, anim, hoverId);
   drawGlassCabinet(ctx, state, hoverId);
   drawWallSafe(ctx, state, ui.safeEntry, hoverId);
+  drawKeeperPortrait(ctx, mouse, timeMs);
+  drawCobwebs(ctx);
   drawSeaGlassShards(ctx, state, timeMs, hoverId);
+  drawDoorFog(ctx, timeMs, anim.doorOpenProgress);
   drawDustMotes(ctx, timeMs);
+  drawStormGrade(ctx, timeMs);
   if (anim.unlockFx) drawUnlockSparks(ctx, anim.unlockFx.x, anim.unlockFx.y, performance.now() - anim.unlockFx.at);
   drawTopBar(ctx, state, ui);
   drawInventoryBar(ctx, state, hoverItemIndex);
@@ -514,5 +524,14 @@ function applyShotPreset(mode) {
   }
 }
 
-if (shotMode) applyShotPreset(shotMode);
+if (shotMode) {
+  applyShotPreset(shotMode);
+  const wrap = document.getElementById("stage-wrap");
+  if (wrap) { wrap.style.padding = "0"; wrap.style.minHeight = "0"; }
+  canvas.style.width = "1280px";
+  canvas.style.height = "720px";
+  canvas.style.border = "none";
+  canvas.style.borderRadius = "0";
+  document.body.style.margin = "0";
+}
 requestAnimationFrame(frame);

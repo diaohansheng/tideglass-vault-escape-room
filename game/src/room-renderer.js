@@ -8,11 +8,12 @@ import {
   radialGlow, drawText, drawBrassPlaque, drawKeeperSymbol, drawPadlockIcon,
 } from "./drawing-helpers.js";
 import { drawTankBubbles, drawPortholeFish, drawSeaShimmer } from "./atmosphere-particles.js";
+import { lightningFlash } from "./suspense-atmosphere.js";
 
 export function drawRoomShell(ctx, timeMs) {
   // Back wall: damp observatory stone with a teal unease to it.
   ctx.fillStyle = verticalGradient(ctx, 0, ROOM.wallTop, VIEW.width, ROOM.floorTop - ROOM.wallTop, [
-    [0, "#2e5a68"], [0.55, "#224653"], [1, "#17313d"],
+    [0, "#1d3d4a"], [0.55, "#152e3a"], [1, "#0c1f29"],
   ]);
   ctx.fillRect(0, ROOM.wallTop, VIEW.width, ROOM.floorTop - ROOM.wallTop);
   drawStoneCourses(ctx);
@@ -20,7 +21,7 @@ export function drawRoomShell(ctx, timeMs) {
 
   // Floorboards running toward the viewer.
   ctx.fillStyle = verticalGradient(ctx, 0, ROOM.floorTop, VIEW.width, ROOM.floorBottom - ROOM.floorTop, [
-    [0, "#5d4128"], [1, "#33200f"],
+    [0, "#45301c"], [1, "#221407"],
   ]);
   ctx.fillRect(0, ROOM.floorTop, VIEW.width, ROOM.floorBottom - ROOM.floorTop);
   ctx.save();
@@ -86,8 +87,10 @@ function drawSeaGlassGarland(ctx, timeMs) {
       const x = x0 + (x1 - x0) * t;
       const y = ROOM.wallTop + 8 + sag * 2 * 2 * t * (1 - t) + 7;
       const hue = hues[(i + (x0 > 100 ? 2 : 0)) % hues.length];
-      const pulse = 0.75 + 0.25 * Math.sin(timeMs / 700 + i * 1.7);
-      radialGlow(ctx, x, y, 21, hue, 0.34 * pulse);
+      const flickerSeed = Math.sin(Math.floor(timeMs / 130) * 12.9898 + i * 78.233) * 43758.5453;
+      const dropout = flickerSeed - Math.floor(flickerSeed) > 0.93 ? 0.25 : 1;
+      const pulse = (0.72 + 0.28 * Math.sin(timeMs / 700 + i * 1.7)) * dropout;
+      radialGlow(ctx, x, y, 21, hue, 0.27 * pulse);
       ctx.beginPath();
       ctx.ellipse(x, y, 5.2, 7, 0, 0, Math.PI * 2);
       ctx.fillStyle = hue;
@@ -303,7 +306,7 @@ export function drawDeskAndDrawer(ctx, state, dialValues, timeMs, hoverId) {
   // Lamp first, so its glow sits behind the desk edge.
   const lampX = desk.x + desk.w - 34;
   const lampY = desk.y - 58;
-  radialGlow(ctx, lampX, lampY, 150, "rgba(255,180,94,0.8)", 0.5 + Math.sin(timeMs / 900) * 0.04);
+  radialGlow(ctx, lampX, lampY, 165, "rgba(255,180,94,0.8)", 0.52 + Math.sin(timeMs / 900) * 0.05 + Math.sin(timeMs / 137) * 0.045);
   ctx.fillStyle = "#2c1c10";
   ctx.fillRect(lampX - 3, lampY, 6, 58);
   ctx.beginPath();
@@ -405,6 +408,22 @@ export function drawPorthole(ctx, state, timeMs, hoverId) {
     ctx.fillRect(sx, sy, 2, 2);
   }
   ctx.globalAlpha = 1;
+  const flash = lightningFlash(timeMs);
+  if (flash > 0) {
+    ctx.fillStyle = `rgba(215,238,255,${0.55 * flash})`;
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  }
+  // Storm swell: black wave shoulders rolling past the glass.
+  ctx.fillStyle = "rgba(3,18,28,0.85)";
+  ctx.beginPath();
+  ctx.moveTo(cx - r, cy + r);
+  for (let x = -r; x <= r; x += 10) {
+    const y = cy + 44 + Math.sin(x / 34 + timeMs / 640) * 13 + Math.sin(x / 13 - timeMs / 410) * 5;
+    ctx.lineTo(cx + x, y);
+  }
+  ctx.lineTo(cx + r, cy + r);
+  ctx.closePath();
+  ctx.fill();
   drawSeaShimmer(ctx, ROOM.porthole, timeMs);
   drawPortholeFish(ctx, ROOM.porthole, timeMs);
   // A distant lighthouse on its rock, sweeping its beam across the sea.
@@ -442,8 +461,8 @@ export function drawPorthole(ctx, state, timeMs, hoverId) {
   // Rain streaks on the glass.
   ctx.strokeStyle = "rgba(200,235,230,0.35)";
   ctx.lineWidth = 1.6;
-  for (let i = 0; i < 9; i += 1) {
-    const x = cx - 66 + i * 16 + Math.sin(timeMs / 700 + i * 2.1) * 3;
+  for (let i = 0; i < 15; i += 1) {
+    const x = cx - 72 + i * 10.5 + Math.sin(timeMs / 700 + i * 2.1) * 3;
     const y = cy - 58 + ((timeMs / 14 + i * 53) % 120);
     ctx.beginPath();
     ctx.moveTo(x, y);
@@ -816,9 +835,23 @@ export function drawHangingLantern(ctx, timeMs) {
   ctx.moveTo(262, ROOM.wallTop);
   ctx.lineTo(x, y - 18);
   ctx.stroke();
-  radialGlow(ctx, x, y + 8, 96, "rgba(255,180,94,0.75)", 0.42);
+  radialGlow(ctx, x, y + 8, 112, "rgba(255,180,94,0.75)", 0.46 + Math.sin(timeMs / 230) * 0.05 + Math.sin(timeMs / 71) * 0.03);
   fillRounded(ctx, x - 15, y - 18, 30, 44, 7, "rgba(60,40,18,0.92)");
   fillRounded(ctx, x - 10, y - 11, 20, 30, 5, verticalGradient(ctx, x, y - 11, 20, 30, [[0, "#ffd98e"], [1, "#e08a3a"]]));
+  // The flame itself, leaning and recovering in the draught.
+  const lean = Math.sin(timeMs / 260) * 2.2 + Math.sin(timeMs / 97) * 1.1;
+  const flameH = 15 + Math.sin(timeMs / 180) * 2.6;
+  ctx.beginPath();
+  ctx.moveTo(x - 4.6, y + 13);
+  ctx.quadraticCurveTo(x - 4 + lean, y + 2, x + lean * 1.6, y + 13 - flameH);
+  ctx.quadraticCurveTo(x + 4 + lean, y + 2, x + 4.6, y + 13);
+  ctx.closePath();
+  ctx.fillStyle = "#fff3cf";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(x + lean * 0.6, y + 9, 2.4, 4.6, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "#ffb84d";
+  ctx.fill();
   ctx.fillStyle = "#241407";
   ctx.fillRect(x - 17, y - 22, 34, 6);
   ctx.fillRect(x - 17, y + 24, 34, 6);

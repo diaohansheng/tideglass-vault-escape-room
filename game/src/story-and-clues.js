@@ -4,19 +4,19 @@
 export const GAME_TITLE = "THE TIDEGLASS VAULT";
 
 export const INTRO_LINES = [
-  "You are Wren, night keeper of the tidal observatory.",
-  "A storm surge has slammed the vault door and the sea is",
-  "pressing on the other side of the glass. The door holds",
-  "three locks: a brass key, a keypad, and the tide wheel.",
+  "From the keeper's log, last entry, undated:",
+  "“The tide is higher than the chart allows.",
+  "Something knocked three times from inside the vault.",
+  "I did not answer. God forgive me, I locked it in.”",
   "",
-  "Everything you need is in this one room. Look closely —",
-  "the keeper who built it hid every clue in plain sight.",
+  "You are Wren, night keeper of the tidal observatory.",
+  "A storm surge has slammed the vault door; three locks",
+  "hold it: a brass key, a keypad, and the tide wheel.",
+  "Everything you need is here — every clue in plain sight.",
 ];
 
 export const HOW_TO_PLAY_LINES = [
-  "Click objects in the room to inspect and use them.",
-  "Found items go to your inventory along the bottom.",
-  "Click an inventory item to read it or ready it for use.",
+  "Click objects to inspect and use them; found items collect below.",
   "Five shards of sea glass glow around the room — collect them all.",
   "Esc closes a close-up · H hint · M mute · R restart",
 ];
@@ -118,6 +118,10 @@ export const ENDING_LINES = [
   "The tide wheel turns, the pressure sighs out,",
   "and the vault door swings open on a grey dawn.",
   "Gulls. Wet stone. The whole breathing sea.",
+  "",
+  "Behind you, the lantern still burns in the empty room,",
+  "swinging gently — as if someone has just walked past it.",
+  "You do not go back to put it out.",
   "",
   "You kept the observatory, Wren. You kept yourself.",
 ];

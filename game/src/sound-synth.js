@@ -136,4 +136,43 @@ export function startAmbientSea() {
   source.start();
   swell.start();
   ambientNodes = { source, gain, swell };
+  startStormLayers(ctx);
+}
+
+// Storm layers over the sea wash: rain hissing on the porthole glass,
+// a foghorn far out in the murk, and the old timbers complaining.
+let stormStarted = false;
+function startStormLayers(ctx) {
+  if (stormStarted) return;
+  stormStarted = true;
+  // Rain: bright filtered noise, kept low so clues stay audible.
+  const rainBuffer = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+  const rainData = rainBuffer.getChannelData(0);
+  for (let i = 0; i < rainData.length; i += 1) rainData[i] = Math.random() * 2 - 1;
+  const rain = ctx.createBufferSource();
+  rain.buffer = rainBuffer;
+  rain.loop = true;
+  const rainFilter = ctx.createBiquadFilter();
+  rainFilter.type = "highpass";
+  rainFilter.frequency.value = 2400;
+  const rainGain = ctx.createGain();
+  rainGain.gain.value = 0.012;
+  rain.connect(rainFilter).connect(rainGain).connect(ctx.destination);
+  rain.start();
+  // Foghorn: two low saws through a slow swell, every half minute or so.
+  const foghorn = () => {
+    if (!muted) {
+      for (const frequency of [73, 110]) {
+        tone({ frequency, endFrequency: frequency * 0.94, type: "sawtooth", seconds: 3.4, gain: 0.028 });
+      }
+    }
+    setTimeout(foghorn, 24000 + Math.random() * 14000);
+  };
+  setTimeout(foghorn, 7000);
+  // Timbers and chains, at unhurried random intervals.
+  const creak = () => {
+    if (!muted) playCreak();
+    setTimeout(creak, 9000 + Math.random() * 16000);
+  };
+  setTimeout(creak, 5000);
 }

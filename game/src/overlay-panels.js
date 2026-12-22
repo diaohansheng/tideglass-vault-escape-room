@@ -100,12 +100,12 @@ function drawIntroPanel(ctx, state, hoverButtonId) {
   drawKeeperSymbol(ctx, "star", 694, 196, 17, PALETTE.brassBright);
   drawKeeperSymbol(ctx, "shell", 802, 196, 17, PALETTE.tealGlow);
   INTRO_LINES.forEach((line, index) => {
-    drawText(ctx, line, 640, 248 + index * 27, {
+    drawText(ctx, line, 640, 238 + index * 23, {
       font: "17.5px Georgia, serif", color: PALETTE.parchment, align: "center",
     });
   });
   HOW_TO_PLAY_LINES.forEach((line, index) => {
-    drawText(ctx, line, 640, 428 + index * 21, {
+    drawText(ctx, line, 640, 448 + index * 19, {
       font: "italic 14.5px Georgia, serif", color: "#a8cdc4", align: "center",
     });
   });
@@ -115,10 +115,10 @@ function drawIntroPanel(ctx, state, hoverButtonId) {
 
 function drawEndingPanel(ctx, state, ui, hoverButtonId) {
   drawPanelShell(ctx, "YOU ARE OUT", "the tideglass vault · escaped");
-  radialGlow(ctx, 640, 250, 170, "rgba(255,214,150,0.9)", 0.65);
-  drawKeeperSymbol(ctx, "star", 640, 238, 34, PALETTE.brassBright);
+  radialGlow(ctx, 640, 228, 150, "rgba(255,214,150,0.9)", 0.65);
+  drawKeeperSymbol(ctx, "star", 640, 222, 30, PALETTE.brassBright);
   ENDING_LINES.forEach((line, index) => {
-    drawText(ctx, line, 640, 308 + index * 27, {
+    drawText(ctx, line, 640, 268 + index * 21, {
       font: "17.5px Georgia, serif", color: PALETTE.parchment, align: "center",
     });
   });
@@ -130,9 +130,9 @@ function drawEndingPanel(ctx, state, ui, hoverButtonId) {
       : shards >= 1
         ? "Rank: Shoreline guest — some glass stayed behind."
         : "Rank: Dry-shod escapee — the sea glass is still in there.";
-  drawText(ctx, rank, 640, 452, { font: "italic 16px Georgia, serif", color: "#57e6c8", align: "center" });
+  drawText(ctx, rank, 640, 460, { font: "italic 16px Georgia, serif", color: "#57e6c8", align: "center" });
   const stats = `Time ${formatElapsed(ui.elapsedMs)}   ·   Clicks ${state.clicks}   ·   Hints ${state.hintsUsed}   ·   Sea glass ${shards}/5`;
-  drawText(ctx, stats, 640, 482, { font: "bold 16px Georgia, serif", color: PALETTE.brassBright, align: "center" });
+  drawText(ctx, stats, 640, 486, { font: "bold 16px Georgia, serif", color: PALETTE.brassBright, align: "center" });
   drawPrimaryButton(ctx, { x: 520, y: 512, w: 240, h: 54 }, "PLAY AGAIN", hoverButtonId === "playAgain");
 }
 
