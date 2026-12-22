@@ -17,6 +17,7 @@ export const HOW_TO_PLAY_LINES = [
   "Click objects in the room to inspect and use them.",
   "Found items go to your inventory along the bottom.",
   "Click an inventory item to read it or ready it for use.",
+  "Five shards of sea glass glow around the room — collect them all.",
   "Esc closes a close-up · H hint · M mute · R restart",
 ];
 

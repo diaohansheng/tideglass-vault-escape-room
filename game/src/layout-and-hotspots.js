@@ -47,6 +47,25 @@ export const ROOM_HOTSPOTS = [
   { id: "rug", label: "Shell rug", rect: { x: 330, y: 528, w: 580, h: 66 } },
 ];
 
+// Five shards of glowing sea glass hide in plain sight around the room.
+// Collecting them is optional depth: it never gates a lock, but the
+// ending remembers how many you carried out.
+export const SEA_GLASS_SPOTS = [
+  { id: 0, x: 118, y: 112, hue: "#57e6c8" },
+  { id: 1, x: 454, y: 110, hue: "#7ec8ff" },
+  { id: 2, x: 566, y: 486, hue: "#a8e87e" },
+  { id: 3, x: 1178, y: 112, hue: "#ffc46b" },
+  { id: 4, x: 856, y: 554, hue: "#ff9ecb" },
+];
+
+for (const spot of SEA_GLASS_SPOTS) {
+  ROOM_HOTSPOTS.push({
+    id: `seaGlass:${spot.id}`,
+    label: "Glowing sea glass — take it",
+    rect: { x: spot.x - 20, y: spot.y - 20, w: 40, h: 40 },
+  });
+}
+
 export function hotspotAt(x, y) {
   // Later entries are more specific (the door's locks sit inside the door),
   // so search from the end and let specific regions win over broad ones,

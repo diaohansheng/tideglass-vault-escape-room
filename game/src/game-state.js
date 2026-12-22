@@ -28,6 +28,7 @@ export function createFreshState() {
     readMural: false,
     countedRug: false,
     sawClock: false,
+    seaGlass: [],
     overlay: "intro",
     toast: "The storm surge has sealed you in. Three locks hold the vault door.",
     toastAt: Date.now(),

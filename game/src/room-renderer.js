@@ -2,7 +2,7 @@
 // drawer, the stopped clock, porthole sea, tide tank, cabinet and safe.
 // The vault door lives in door-renderer.js; the HUD in hud-renderer.js.
 
-import { ROOM, VIEW } from "./layout-and-hotspots.js";
+import { ROOM, VIEW, SEA_GLASS_SPOTS } from "./layout-and-hotspots.js";
 import {
   PALETTE, roundedRect, fillRounded, strokeRounded, verticalGradient,
   radialGlow, drawText, drawBrassPlaque, drawKeeperSymbol, drawPadlockIcon,
@@ -12,7 +12,7 @@ import { drawTankBubbles, drawPortholeFish, drawSeaShimmer } from "./atmosphere-
 export function drawRoomShell(ctx, timeMs) {
   // Back wall: damp observatory stone with a teal unease to it.
   ctx.fillStyle = verticalGradient(ctx, 0, ROOM.wallTop, VIEW.width, ROOM.floorTop - ROOM.wallTop, [
-    [0, "#24434f"], [0.55, "#1b3641"], [1, "#12262f"],
+    [0, "#2e5a68"], [0.55, "#224653"], [1, "#17313d"],
   ]);
   ctx.fillRect(0, ROOM.wallTop, VIEW.width, ROOM.floorTop - ROOM.wallTop);
   drawStoneCourses(ctx);
@@ -20,7 +20,7 @@ export function drawRoomShell(ctx, timeMs) {
 
   // Floorboards running toward the viewer.
   ctx.fillStyle = verticalGradient(ctx, 0, ROOM.floorTop, VIEW.width, ROOM.floorBottom - ROOM.floorTop, [
-    [0, "#4a3420"], [1, "#2a1a0e"],
+    [0, "#5d4128"], [1, "#33200f"],
   ]);
   ctx.fillRect(0, ROOM.floorTop, VIEW.width, ROOM.floorBottom - ROOM.floorTop);
   ctx.save();
@@ -47,6 +47,102 @@ export function drawRoomShell(ctx, timeMs) {
   ctx.fillRect(0, ROOM.wallTop + 6, VIEW.width, 3);
 
   drawMoonlightBeam(ctx, timeMs);
+  drawFloorSheen(ctx, timeMs);
+  drawSeaGlassGarland(ctx, timeMs);
+}
+
+// Wet floorboards catch the porthole moon and the lanterns: two soft
+// pools of reflected light so the floor reads as polished, not flat.
+function drawFloorSheen(ctx, timeMs) {
+  ctx.save();
+  const shimmer = 0.16 + Math.sin(timeMs / 1600) * 0.03;
+  for (const [cx, w, color] of [[640, 430, "150,220,215"], [262, 240, "255,190,110"], [896, 260, "255,205,130"]]) {
+    const gradient = ctx.createRadialGradient(cx, 566, 10, cx, 566, w / 2);
+    gradient.addColorStop(0, `rgba(${color},${shimmer})`);
+    gradient.addColorStop(1, `rgba(${color},0)`);
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.ellipse(cx, 566, w / 2, 52, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// A keeper's string of sea-glass bulbs sagging across the back wall:
+// the room's signature colour, and the first thing a thumbnail sees.
+function drawSeaGlassGarland(ctx, timeMs) {
+  const hues = ["#57e6c8", "#ffc46b", "#7ec8ff", "#ff9ecb", "#a8e87e"];
+  ctx.save();
+  for (const [x0, x1, sag] of [[24, 512, 34], [512, 776, 26]]) {
+    ctx.strokeStyle = "rgba(10,24,30,0.85)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x0, ROOM.wallTop + 8);
+    ctx.quadraticCurveTo((x0 + x1) / 2, ROOM.wallTop + 8 + sag * 2, x1, ROOM.wallTop + 8);
+    ctx.stroke();
+    const bulbs = Math.floor((x1 - x0) / 44);
+    for (let i = 1; i < bulbs; i += 1) {
+      const t = i / bulbs;
+      const x = x0 + (x1 - x0) * t;
+      const y = ROOM.wallTop + 8 + sag * 2 * 2 * t * (1 - t) + 7;
+      const hue = hues[(i + (x0 > 100 ? 2 : 0)) % hues.length];
+      const pulse = 0.75 + 0.25 * Math.sin(timeMs / 700 + i * 1.7);
+      radialGlow(ctx, x, y, 21, hue, 0.34 * pulse);
+      ctx.beginPath();
+      ctx.ellipse(x, y, 5.2, 7, 0, 0, Math.PI * 2);
+      ctx.fillStyle = hue;
+      ctx.globalAlpha = 0.92;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#241407";
+      ctx.fillRect(x - 2.4, y - 11, 4.8, 5);
+    }
+  }
+  ctx.restore();
+}
+
+// The five collectible shards: faceted, glowing, gently pulsing so a
+// careful eye spots them against the stone.
+export function drawSeaGlassShards(ctx, state, timeMs, hoverId) {
+  for (const spot of SEA_GLASS_SPOTS) {
+    if (state.seaGlass.includes(spot.id)) continue;
+    const bob = Math.sin(timeMs / 900 + spot.id * 2.2) * 2.4;
+    const pulse = 0.7 + 0.3 * Math.sin(timeMs / 620 + spot.id * 1.9);
+    radialGlow(ctx, spot.x, spot.y + bob, 30, spot.hue, 0.5 * pulse);
+    ctx.save();
+    ctx.translate(spot.x, spot.y + bob);
+    ctx.rotate(0.5 + spot.id * 0.35);
+    ctx.beginPath();
+    ctx.moveTo(0, -13);
+    ctx.lineTo(8, -3);
+    ctx.lineTo(5, 11);
+    ctx.lineTo(-6, 9);
+    ctx.lineTo(-9, -4);
+    ctx.closePath();
+    ctx.fillStyle = spot.hue;
+    ctx.globalAlpha = 0.94;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = "rgba(255,255,255,0.85)";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, -13);
+    ctx.lineTo(1, 10);
+    ctx.moveTo(-9, -4);
+    ctx.lineTo(8, -3);
+    ctx.strokeStyle = "rgba(255,255,255,0.5)";
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    ctx.restore();
+    if (hoverId === `seaGlass:${spot.id}`) {
+      ctx.beginPath();
+      ctx.arc(spot.x, spot.y + bob, 20, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255,255,255,0.9)";
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+    }
+  }
 }
 
 function drawStoneCourses(ctx) {
@@ -311,6 +407,38 @@ export function drawPorthole(ctx, state, timeMs, hoverId) {
   ctx.globalAlpha = 1;
   drawSeaShimmer(ctx, ROOM.porthole, timeMs);
   drawPortholeFish(ctx, ROOM.porthole, timeMs);
+  // A distant lighthouse on its rock, sweeping its beam across the sea.
+  ctx.save();
+  const rockX = cx - 62;
+  const rockY = cy + 16;
+  ctx.fillStyle = "#06222e";
+  ctx.beginPath();
+  ctx.moveTo(rockX - 26, rockY + 16);
+  ctx.lineTo(rockX - 8, rockY - 4);
+  ctx.lineTo(rockX + 16, rockY - 2);
+  ctx.lineTo(rockX + 28, rockY + 16);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#d8e4da";
+  ctx.fillRect(rockX - 5, rockY - 34, 11, 32);
+  ctx.fillStyle = "#a33b2e";
+  ctx.fillRect(rockX - 5, rockY - 26, 11, 7);
+  ctx.fillRect(rockX - 5, rockY - 12, 11, 7);
+  ctx.fillStyle = "#241407";
+  ctx.fillRect(rockX - 7, rockY - 40, 15, 7);
+  const beamAngle = Math.sin(timeMs / 5200) * 0.5 - 0.12;
+  const beamGrad = ctx.createLinearGradient(rockX, rockY - 36, rockX + Math.cos(beamAngle) * 150, rockY - 36 + Math.sin(beamAngle) * 150);
+  beamGrad.addColorStop(0, "rgba(255,236,180,0.55)");
+  beamGrad.addColorStop(1, "rgba(255,236,180,0)");
+  ctx.fillStyle = beamGrad;
+  ctx.beginPath();
+  ctx.moveTo(rockX + 2, rockY - 36);
+  ctx.lineTo(rockX + Math.cos(beamAngle - 0.09) * 155, rockY - 36 + Math.sin(beamAngle - 0.09) * 155);
+  ctx.lineTo(rockX + Math.cos(beamAngle + 0.09) * 155, rockY - 36 + Math.sin(beamAngle + 0.09) * 155);
+  ctx.closePath();
+  ctx.fill();
+  radialGlow(ctx, rockX, rockY - 36, 17, "rgba(255,236,180,0.95)", 0.85);
+  ctx.restore();
   // Rain streaks on the glass.
   ctx.strokeStyle = "rgba(200,235,230,0.35)";
   ctx.lineWidth = 1.6;
@@ -354,7 +482,11 @@ export function drawTideGauge(ctx, timeMs) {
   const fillH = (gauge.h - 16) * level;
   fillRounded(ctx, gauge.x + 5, gauge.y + gauge.h - 8 - fillH, gauge.w - 10, fillH, 5, "#1d7a8a");
   drawText(ctx, "TIDE", gauge.x + gauge.w / 2, gauge.y - 14, { font: "bold 11px Georgia, serif", color: PALETTE.parchmentDim, align: "center" });
-  drawText(ctx, "HIGH", gauge.x + gauge.w / 2, gauge.y + 18, { font: "bold 8px Georgia, serif", color: PALETTE.danger, align: "center" });
+  // Brass tick marks and a red high-water line instead of clipped text.
+  ctx.fillStyle = "rgba(232,200,126,0.8)";
+  for (let i = 0; i < 5; i += 1) ctx.fillRect(gauge.x + 2, gauge.y + 14 + i * 42, 6, 2);
+  ctx.fillStyle = PALETTE.danger;
+  ctx.fillRect(gauge.x + 2, gauge.y + 26, gauge.w - 4, 2.6);
 }
 
 export function drawTideTank(ctx, state, waterLevel, timeMs, hoverId) {
@@ -409,6 +541,37 @@ export function drawTideTank(ctx, state, waterLevel, timeMs, hoverId) {
       font: "italic 13px Georgia, serif", color: "rgba(190,220,214,0.8)", align: "center",
     });
   }
+  // Swaying seaweed and one slow jellyfish give the tank its own life.
+  ctx.save();
+  ctx.strokeStyle = "rgba(64,170,120,0.75)";
+  ctx.lineWidth = 4;
+  ctx.lineCap = "round";
+  for (let i = 0; i < 5; i += 1) {
+    const baseX = tank.x + 24 + i * 42;
+    const sway = Math.sin(timeMs / 1100 + i * 1.6) * 7;
+    ctx.beginPath();
+    ctx.moveTo(baseX, innerBottom - 2);
+    ctx.quadraticCurveTo(baseX + sway, innerBottom - 34, baseX + sway * 1.7, innerBottom - 58 - (i % 3) * 9);
+    ctx.stroke();
+  }
+  if (waterLevel > 0.3) {
+    const jx = tank.x + tank.w - 52 + Math.sin(timeMs / 2400) * 12;
+    const jy = waterTop + 44 + Math.sin(timeMs / 1500) * 7;
+    radialGlow(ctx, jx, jy, 30, "rgba(255,158,203,0.75)", 0.5);
+    ctx.beginPath();
+    ctx.arc(jx, jy, 13, Math.PI, 0);
+    ctx.fillStyle = "rgba(255,180,215,0.85)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,180,215,0.7)";
+    ctx.lineWidth = 2;
+    for (let i = -2; i <= 2; i += 1) {
+      ctx.beginPath();
+      ctx.moveTo(jx + i * 5, jy + 1);
+      ctx.quadraticCurveTo(jx + i * 5 + Math.sin(timeMs / 500 + i) * 3, jy + 13, jx + i * 5, jy + 24);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
   drawTankBubbles(ctx, tank, waterTop, timeMs);
   // Glass sheen.
   ctx.globalAlpha = 0.13;
@@ -480,8 +643,8 @@ function drawValveWheel(ctx, state, timeMs, hoverId) {
   ctx.fill();
   ctx.restore();
   const valveLabel = state.tankDrained ? "valve · drained" : state.valveOiled ? "oiled — turn me" : "rusted valve";
-  fillRounded(ctx, cx - 52, cy - r - 30, 104, 20, 10, "rgba(8,22,29,0.82)");
-  drawText(ctx, valveLabel, cx, cy - r - 19.5, {
+  fillRounded(ctx, cx - 52, cy + r + 8, 104, 20, 10, "rgba(8,22,29,0.82)");
+  drawText(ctx, valveLabel, cx, cy + r + 18.5, {
     font: "italic 12px Georgia, serif", color: PALETTE.parchment, align: "center",
   });
   if (hoverId === "valve") {

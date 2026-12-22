@@ -105,7 +105,7 @@ function drawIntroPanel(ctx, state, hoverButtonId) {
     });
   });
   HOW_TO_PLAY_LINES.forEach((line, index) => {
-    drawText(ctx, line, 640, 448 + index * 23, {
+    drawText(ctx, line, 640, 428 + index * 21, {
       font: "italic 14.5px Georgia, serif", color: "#a8cdc4", align: "center",
     });
   });
@@ -122,8 +122,17 @@ function drawEndingPanel(ctx, state, ui, hoverButtonId) {
       font: "17.5px Georgia, serif", color: PALETTE.parchment, align: "center",
     });
   });
-  const stats = `Time ${formatElapsed(ui.elapsedMs)}   ·   Clicks ${state.clicks}   ·   Hints ${state.hintsUsed}`;
-  drawText(ctx, stats, 640, 478, { font: "bold 16px Georgia, serif", color: PALETTE.brassBright, align: "center" });
+  const shards = state.seaGlass.length;
+  const rank = shards === 5 && state.hintsUsed === 0
+    ? "Rank: Keeper of the Tideglass — every shard, no whispers."
+    : shards >= 3
+      ? "Rank: Tide-walker — the sea glass remembers you."
+      : shards >= 1
+        ? "Rank: Shoreline guest — some glass stayed behind."
+        : "Rank: Dry-shod escapee — the sea glass is still in there.";
+  drawText(ctx, rank, 640, 452, { font: "italic 16px Georgia, serif", color: "#57e6c8", align: "center" });
+  const stats = `Time ${formatElapsed(ui.elapsedMs)}   ·   Clicks ${state.clicks}   ·   Hints ${state.hintsUsed}   ·   Sea glass ${shards}/5`;
+  drawText(ctx, stats, 640, 482, { font: "bold 16px Georgia, serif", color: PALETTE.brassBright, align: "center" });
   drawPrimaryButton(ctx, { x: 520, y: 512, w: 240, h: 54 }, "PLAY AGAIN", hoverButtonId === "playAgain");
 }
 

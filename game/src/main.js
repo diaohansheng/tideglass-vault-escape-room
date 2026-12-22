@@ -11,7 +11,7 @@ import {
   BOOK_LINES, TIDE_CHART_LINES, MURAL_LINES, CLOCK_LINES, RUG_LINES,
   TANK_ETCHING_LINES, ITEM_CATALOG, hintLadderForState,
 } from "./story-and-clues.js";
-import { drawRoomShell, drawBookshelf, drawStoppedClock, drawDeskAndDrawer, drawPorthole, drawTideGauge, drawTideTank, drawGlassCabinet, drawWallSafe, drawShellRug, drawHangingLantern } from "./room-renderer.js";
+import { drawRoomShell, drawBookshelf, drawStoppedClock, drawDeskAndDrawer, drawPorthole, drawTideGauge, drawTideTank, drawGlassCabinet, drawWallSafe, drawShellRug, drawHangingLantern, drawSeaGlassShards } from "./room-renderer.js";
 import { drawMural, drawVaultDoor } from "./door-renderer.js";
 import { drawTopBar, drawToast, drawHoverLabel, drawInventoryBar } from "./hud-renderer.js";
 import { drawOverlay, overlayButtons } from "./overlay-panels.js";
@@ -121,6 +121,18 @@ function requestHint() {
 
 function handleHotspot(spotId) {
   playClick();
+  if (spotId.startsWith("seaGlass:")) {
+    const shardId = Number(spotId.split(":")[1]);
+    if (!state.seaGlass.includes(shardId)) {
+      state.seaGlass.push(shardId);
+      playPickup();
+      const left = 5 - state.seaGlass.length;
+      setToast(state, left === 0
+        ? "The last shard of sea glass. The whole set hums, faintly, like the tide."
+        : `Sea glass, still warm from the lantern light. ${state.seaGlass.length} of 5 — ${left} still hiding.`);
+    }
+    return;
+  }
   if (spotId === "bookshelf") {
     state.readBook = true;
     openReading("The Keeper's Order", "a gilt-starred book, leaning out of the shelf", BOOK_LINES);
@@ -404,6 +416,7 @@ function drawScene(timeMs) {
   drawVaultDoor(ctx, state, anim, hoverId);
   drawGlassCabinet(ctx, state, hoverId);
   drawWallSafe(ctx, state, ui.safeEntry, hoverId);
+  drawSeaGlassShards(ctx, state, timeMs, hoverId);
   drawDustMotes(ctx, timeMs);
   if (anim.unlockFx) drawUnlockSparks(ctx, anim.unlockFx.x, anim.unlockFx.y, performance.now() - anim.unlockFx.at);
   drawTopBar(ctx, state, ui);
@@ -452,6 +465,7 @@ function applyShotPreset(mode) {
     grantItem(state, "tornNote");
     grantItem(state, "oilCan");
     grantItem(state, "wheelHandle");
+    state.seaGlass = [1, 2, 3];
     ui.dialValues = [7, 2, 4];
     ui.keypadEntry = "27";
     anim.waterLevel = 0.12;
@@ -488,6 +502,7 @@ function applyShotPreset(mode) {
     state.wheelTurns = 3;
     state.wheelTurned = true;
     state.escaped = true;
+    state.seaGlass = [0, 1, 2, 3, 4];
     grantItem(state, "tornNote");
     ui.dialValues = [7, 2, 4];
     anim.waterLevel = 0.12;

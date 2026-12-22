@@ -12,6 +12,8 @@ a brass mural, a shell rug, a book of the keeper's order — and the locks
 chain together: drawer dials, a glass cabinet, a rusted valve, a draining
 tide tank, and a symbol safe. Click to explore, collect items in the
 inventory, and ask for a hint only once the room has truly stalled.
+Five shards of glowing sea glass hide around the room for collectors;
+the ending ranks your escape by shards found, time, clicks and hints.
 Synthesised sound, autosave, timer, and an ending card included.
 Plays offline in a desktop browser from its own files; no network requests.
 
@@ -33,6 +35,8 @@ Or serve the `game/` folder with any static file server and open
 - Esc closes a close-up, H asks for a hint, M mutes, R restarts.
 - The objective banner always names the next job; the padlocks at the
   bottom right track the door's three locks.
+- Five sea-glass shards glow in plain sight; click to collect them all
+  for the best ending rank.
 
 ---
 

@@ -98,6 +98,14 @@ export function drawVaultDoor(ctx, state, anim, hoverId) {
 function drawTideWheelLock(ctx, state, anim, hoverId) {
   const { cx, cy, r } = ROOM.tideWheel;
   radialGlow(ctx, cx, cy, r + 34, "rgba(87,200,189,0.6)", state.wheelTurned ? 0.5 : 0.22);
+  // A ring of keeper symbols around the wheel, lighting teal as locks open.
+  const locksOpen = [state.brassKeyUsed, state.keypadSolved, state.wheelTurned].filter(Boolean).length;
+  MURAL_ORDER.concat(MURAL_ORDER).forEach((symbol, index) => {
+    const angle = (index / 8) * Math.PI * 2 - Math.PI / 2;
+    const lit = index % 4 < locksOpen + (state.wheelTurned ? 1 : 0);
+    drawKeeperSymbol(ctx, symbol, cx + Math.cos(angle) * (r + 15), cy + Math.sin(angle) * (r + 15), 8.5,
+      lit ? "#57e6c8" : "rgba(201,164,92,0.55)");
+  });
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(anim.wheelAngle);
@@ -136,7 +144,7 @@ function drawTideWheelLock(ctx, state, anim, hoverId) {
       font: "italic 12px Georgia, serif", color: PALETTE.parchment, align: "center",
     });
   }
-  drawPadlockIcon(ctx, cx + r - 4, cy - r + 2, 16, state.wheelTurned, state.wheelTurned ? PALETTE.okGreen : PALETTE.brassBright);
+  drawPadlockIcon(ctx, cx + r + 16, cy - r - 22, 15, state.wheelTurned, state.wheelTurned ? PALETTE.okGreen : PALETTE.brassBright);
   drawBrassPlaque(ctx, cx - 72, cy - r - 34, 144, 22, "LOCK III · TIDE WHEEL", { fontSize: 11.5, lit: state.wheelTurned });
   if (hoverId === "tideWheel") {
     ctx.beginPath();

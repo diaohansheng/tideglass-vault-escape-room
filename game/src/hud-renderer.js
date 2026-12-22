@@ -74,8 +74,20 @@ export function drawInventoryBar(ctx, state, hoverItemIndex) {
   ctx.fillStyle = "rgba(201,164,92,0.65)";
   ctx.fillRect(0, bar.y, bar.w, 2);
 
-  drawText(ctx, "INVENTORY", 28, bar.y + 34, { font: "bold 16px Georgia, serif", color: PALETTE.brassBright });
-  drawText(ctx, "what you have found", 28, bar.y + 58, { font: "italic 12.5px Georgia, serif", color: "#8fb3ad" });
+  drawText(ctx, "INVENTORY", 28, bar.y + 30, { font: "bold 16px Georgia, serif", color: PALETTE.brassBright });
+  drawText(ctx, "what you have found", 28, bar.y + 52, { font: "italic 12.5px Georgia, serif", color: "#8fb3ad" });
+  // Sea-glass collection: five diamonds, filled as shards are found.
+  drawText(ctx, "SEA GLASS", 28, bar.y + 80, { font: "bold 11px Georgia, serif", color: "#57e6c8" });
+  for (let i = 0; i < 5; i += 1) {
+    const dx = 108 + i * 17;
+    const dy = bar.y + 79;
+    ctx.save();
+    ctx.translate(dx, dy);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = state.seaGlass.includes(i) ? ["#57e6c8", "#7ec8ff", "#a8e87e", "#ffc46b", "#ff9ecb"][i] : "rgba(120,160,155,0.28)";
+    ctx.fillRect(-5, -5, 10, 10);
+    ctx.restore();
+  }
 
   for (let index = 0; index < INVENTORY_SLOTS; index += 1) {
     const slot = inventorySlotRect(index);
