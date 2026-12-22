@@ -14,6 +14,12 @@ export function isMuted() {
   return muted;
 }
 
+// Shared with the suspense score so effects, ambience and music all
+// live in one AudioContext and obey one mute.
+export function getSharedAudioContext() {
+  return ensureContext();
+}
+
 function ensureContext() {
   if (audioContext) {
     if (audioContext.state === "suspended") audioContext.resume();

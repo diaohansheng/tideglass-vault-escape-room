@@ -210,3 +210,112 @@ export function drawKeyIcon(ctx, cx, cy, size, color = PALETTE.brassBright) {
   ctx.fillRect(cx + size * 0.64, cy, size * 0.13, size * 0.46);
   ctx.restore();
 }
+
+// --- refined-edition surface detail ----------------------------------
+// Brushed metal, rivets and aged paper: the small surface cues that
+// make panels read as machined brass and handled paper, not flat fills.
+
+// Fine horizontal brushing lines clipped to a rounded rect.
+export function drawBrushedMetal(ctx, x, y, w, h, r, alpha = 0.07) {
+  ctx.save();
+  roundedRect(ctx, x, y, w, h, r);
+  ctx.clip();
+  for (let ly = y + 3; ly < y + h; ly += 4) {
+    ctx.strokeStyle = (ly / 4) % 2 === 0
+      ? `rgba(255,240,200,${alpha})` : `rgba(0,0,0,${alpha})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, ly + ((ly * 7) % 3) * 0.4);
+    ctx.lineTo(x + w, ly);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Domed rivets with a top-left highlight, one light source everywhere.
+export function drawRivets(ctx, points, radius = 4) {
+  for (const [cx, cy] of points) {
+    const dome = ctx.createRadialGradient(cx - radius * 0.35, cy - radius * 0.4, radius * 0.15, cx, cy, radius);
+    dome.addColorStop(0, "#f0d79a");
+    dome.addColorStop(0.55, "#a8843f");
+    dome.addColorStop(1, "#4a3512");
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fillStyle = dome;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(30,20,6,0.8)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+}
+
+export function drawCornerRivets(ctx, x, y, w, h, inset = 16, radius = 4.5) {
+  drawRivets(ctx, [
+    [x + inset, y + inset], [x + w - inset, y + inset],
+    [x + inset, y + h - inset], [x + w - inset, y + h - inset],
+  ], radius);
+}
+
+// Aged-paper speckle and fibre, deterministic so frames never shimmer.
+export function drawPaperTexture(ctx, x, y, w, h, r = 8) {
+  ctx.save();
+  roundedRect(ctx, x, y, w, h, r);
+  ctx.clip();
+  let seed = 1234567;
+  const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  for (let i = 0; i < 260; i += 1) {
+    const px = x + rand() * w;
+    const py = y + rand() * h;
+    ctx.fillStyle = rand() > 0.5 ? "rgba(120,90,45,0.10)" : "rgba(255,250,235,0.12)";
+    ctx.fillRect(px, py, 1.6, 1.6);
+  }
+  for (let i = 0; i < 26; i += 1) {
+    const px = x + rand() * w;
+    const py = y + rand() * h;
+    ctx.strokeStyle = "rgba(110,82,40,0.13)";
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(px + 10 + rand() * 22, py + (rand() - 0.5) * 4);
+    ctx.stroke();
+  }
+  // Foxing stains creeping in from the edges.
+  for (const [sx, sy, sr] of [[x + 24, y + 30, 46], [x + w - 30, y + h - 36, 58], [x + w - 70, y + 22, 34]]) {
+    const stain = ctx.createRadialGradient(sx, sy, 2, sx, sy, sr);
+    stain.addColorStop(0, "rgba(146,104,48,0.20)");
+    stain.addColorStop(1, "rgba(146,104,48,0)");
+    ctx.fillStyle = stain;
+    ctx.beginPath();
+    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// A soft cast shadow under a panel, offset down-right from the lantern.
+export function drawPanelShadow(ctx, x, y, w, h, r = 18) {
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.62)";
+  ctx.shadowBlur = 34;
+  ctx.shadowOffsetY = 14;
+  fillRounded(ctx, x, y, w, h, r, "rgba(0,0,0,0.55)");
+  ctx.restore();
+}
+
+// Ornamental rule: hairline, centre diamond, hairline.
+export function drawOrnamentalRule(ctx, cx, y, halfWidth, color = "rgba(201,164,92,0.75)") {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.4;
+  for (const dir of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + dir * 14, y);
+    ctx.lineTo(cx + dir * halfWidth, y);
+    ctx.stroke();
+  }
+  ctx.translate(cx, y);
+  ctx.rotate(Math.PI / 4);
+  ctx.fillStyle = color;
+  ctx.fillRect(-4.5, -4.5, 9, 9);
+  ctx.restore();
+}

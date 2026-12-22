@@ -18,6 +18,7 @@ export function drawRoomShell(ctx, timeMs) {
   ctx.fillRect(0, ROOM.wallTop, VIEW.width, ROOM.floorTop - ROOM.wallTop);
   drawStoneCourses(ctx);
   drawWallDamp(ctx);
+  drawWallMoulding(ctx);
 
   // Floorboards running toward the viewer.
   ctx.fillStyle = verticalGradient(ctx, 0, ROOM.floorTop, VIEW.width, ROOM.floorBottom - ROOM.floorTop, [
@@ -47,6 +48,7 @@ export function drawRoomShell(ctx, timeMs) {
   ctx.fillStyle = "rgba(201,164,92,0.5)";
   ctx.fillRect(0, ROOM.wallTop + 6, VIEW.width, 3);
 
+  drawFloorWoodGrain(ctx);
   drawMoonlightBeam(ctx, timeMs);
   drawFloorSheen(ctx, timeMs);
   drawSeaGlassGarland(ctx, timeMs);
@@ -855,4 +857,66 @@ export function drawHangingLantern(ctx, timeMs) {
   ctx.fillStyle = "#241407";
   ctx.fillRect(x - 17, y - 22, 34, 6);
   ctx.fillRect(x - 17, y + 24, 34, 6);
+}
+
+// --- refined-edition room surfaces -----------------------------------
+// Panel moulding on the stone wall: recessed rectangles catching the
+// lantern light on their top edge, shadow below — architecture, not
+// wallpaper.
+function drawWallMoulding(ctx) {
+  ctx.save();
+  for (const x of [36, 330, 624, 918]) {
+    const w = 268;
+    const y = ROOM.wallTop + 26;
+    const h = ROOM.floorTop - ROOM.wallTop - 64;
+    ctx.strokeStyle = "rgba(0,0,0,0.34)";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x, y, w, h);
+    ctx.strokeStyle = "rgba(190,225,215,0.10)";
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(x + 3, y + 3, w - 6, h - 6);
+    ctx.strokeStyle = "rgba(255,205,140,0.10)";
+    ctx.beginPath();
+    ctx.moveTo(x, y + h);
+    ctx.lineTo(x + w, y + h);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Wood grain along the floorboards: long deterministic streaks that
+// converge with the boards, plus knots — polished old timber.
+function drawFloorWoodGrain(ctx) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, ROOM.floorTop, VIEW.width, ROOM.floorBottom - ROOM.floorTop);
+  ctx.clip();
+  let seed = 987654;
+  const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  for (let i = 0; i < 90; i += 1) {
+    const y = ROOM.floorTop + 6 + rand() * (ROOM.floorBottom - ROOM.floorTop - 10);
+    const x = rand() * VIEW.width;
+    const len = 60 + rand() * 220;
+    const depth = (y - ROOM.floorTop) / (ROOM.floorBottom - ROOM.floorTop);
+    ctx.strokeStyle = rand() > 0.45
+      ? `rgba(20,10,4,${0.10 + depth * 0.16})`
+      : `rgba(255,205,140,${0.04 + depth * 0.06})`;
+    ctx.lineWidth = 1 + depth * 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.bezierCurveTo(x + len * 0.3, y + (rand() - 0.5) * 3, x + len * 0.7, y + (rand() - 0.5) * 3, x + len, y);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 9; i += 1) {
+    const x = 60 + rand() * (VIEW.width - 120);
+    const y = ROOM.floorTop + 18 + rand() * (ROOM.floorBottom - ROOM.floorTop - 30);
+    ctx.strokeStyle = "rgba(24,12,5,0.4)";
+    ctx.lineWidth = 1.6;
+    for (const r of [3, 6, 9.5]) {
+      ctx.beginPath();
+      ctx.ellipse(x, y, r * 1.7, r * 0.55, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
 }

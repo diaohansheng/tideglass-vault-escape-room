@@ -27,6 +27,11 @@ import {
 import {
   playClick, playDialTick, playKeypadBeep, playPickup, startAmbientSea, setMuted,
 } from "./sound-synth.js";
+import {
+  startSuspenseScore, setSuspenseScoreMuted, setSuspenseTension,
+  playUnlockStinger, playLightningStinger, playDawnResolution, resetSuspenseScore,
+} from "./suspense-music-score.js";
+import { lightningFlash } from "./suspense-atmosphere.js";
 
 const canvas = document.getElementById("vault-canvas");
 const ctx = canvas.getContext("2d");
@@ -63,17 +68,24 @@ let hoverSpot = null;
 let hoverButtonId = null;
 let hoverItemIndex = -1;
 let lastFrameAt = performance.now();
+let overlaySeen = state.overlay;
+let overlayOpenedAt = 0;
+let tensionSeen = -1;
+let lastLightningStingerAt = 0;
 let lastSaveAt = 0;
 
 const fx = {
   burst(x, y) {
     anim.unlockFx = { x, y, at: performance.now() };
+    anim.shakeAt = performance.now();
+    playUnlockStinger();
   },
   spinWheel() {
     anim.wheelTargetAngle += (Math.PI * 2) / 3;
   },
   openDoor() {
     anim.endingShownAt = performance.now() + 1900;
+    playDawnResolution();
   },
 };
 
@@ -90,6 +102,7 @@ function persist(now = performance.now()) {
 }
 
 function restartGame() {
+  resetSuspenseScore();
   clearSavedState();
   state = createFreshState();
   state.muted = ui.mutedPreference || false;
@@ -189,6 +202,7 @@ function handleOverlayButton(buttonId) {
   if (buttonId === "start") {
     state.overlay = null;
     startAmbientSea();
+    startSuspenseScore();
     playClick();
     setToast(state, "Click objects to explore. The clock, the mural and the rug are all talking.");
     return;
@@ -261,6 +275,7 @@ function handleTopButton(buttonId) {
     state.muted = !state.muted;
     ui.mutedPreference = state.muted;
     setMuted(state.muted);
+    setSuspenseScoreMuted(state.muted);
     setToast(state, state.muted ? "Sound off. The sea keeps its own counsel." : "Sound on: clicks, chimes and the breathing sea.");
   } else if (buttonId === "restart") {
     restartGame();
@@ -328,6 +343,7 @@ function updateHover() {
 canvas.addEventListener("pointerdown", (event) => {
   canvas.focus();
   startAmbientSea();
+  startSuspenseScore();
   const point = canvasPoint(event);
   mouse.x = point.x;
   mouse.y = point.y;
@@ -406,6 +422,13 @@ window.addEventListener("keydown", (event) => {
 
 function drawScene(timeMs) {
   const hoverId = hoverSpot ? hoverSpot.id : null;
+  // A lock giving way shakes the room, briefly and barely.
+  const shakeAge = anim.shakeAt ? performance.now() - anim.shakeAt : 9999;
+  ctx.save();
+  if (shakeAge < 320) {
+    const decay = 1 - shakeAge / 320;
+    ctx.translate(Math.sin(shakeAge / 26) * 3.2 * decay, Math.cos(shakeAge / 31) * 2.2 * decay);
+  }
   anim.keypadEntry = ui.keypadEntry;
   drawRoomShell(ctx, timeMs);
   drawKeeperScrawls(ctx);
@@ -428,6 +451,8 @@ function drawScene(timeMs) {
   drawDoorFog(ctx, timeMs, anim.doorOpenProgress);
   drawDustMotes(ctx, timeMs);
   drawStormGrade(ctx, timeMs);
+  drawDawnWash(timeMs);
+  ctx.restore();
   if (anim.unlockFx) drawUnlockSparks(ctx, anim.unlockFx.x, anim.unlockFx.y, performance.now() - anim.unlockFx.at);
   drawTopBar(ctx, state, ui);
   drawInventoryBar(ctx, state, hoverItemIndex);
@@ -435,7 +460,21 @@ function drawScene(timeMs) {
     drawToast(ctx, state, Date.now());
     drawHoverLabel(ctx, hoverSpot, mouse);
   }
-  drawOverlay(ctx, state, ui, hoverButtonId);
+  const overlayProgress = shotMode ? 1 : Math.min(1, (performance.now() - overlayOpenedAt) / 260);
+  drawOverlay(ctx, state, ui, hoverButtonId, overlayProgress);
+}
+
+// As the vault door opens, dawn spills in: a warm wash from the door
+// side that grows with the door, over the storm grade.
+function drawDawnWash(timeMs) {
+  if (anim.doorOpenProgress <= 0.01) return;
+  const alpha = anim.doorOpenProgress * 0.34;
+  const gradient = ctx.createRadialGradient(896, 380, 40, 896, 380, 760);
+  gradient.addColorStop(0, `rgba(255,214,150,${alpha})`);
+  gradient.addColorStop(0.55, `rgba(255,190,120,${alpha * 0.45})`);
+  gradient.addColorStop(1, "rgba(255,190,120,0)");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 58, 1280, 566);
 }
 
 function frame(now) {
@@ -454,6 +493,21 @@ function frame(now) {
     persist(now);
   }
   if (now - lastSaveAt > 5000) persist(now);
+
+  if (state.overlay !== overlaySeen) {
+    overlaySeen = state.overlay;
+    overlayOpenedAt = now;
+  }
+  const locksOpen = [state.brassKeyUsed, state.keypadSolved, state.wheelTurned].filter(Boolean).length;
+  if (locksOpen !== tensionSeen) {
+    tensionSeen = locksOpen;
+    setSuspenseTension(locksOpen);
+  }
+  // Thunder follows the flash, never more often than the storm allows.
+  if (!shotMode && lightningFlash(now) > 0.75 && now - lastLightningStingerAt > 9000) {
+    lastLightningStingerAt = now;
+    playLightningStinger();
+  }
 
   drawScene(shotMode ? 5200 : now);
   requestAnimationFrame(frame);
@@ -475,7 +529,13 @@ function applyShotPreset(mode) {
     grantItem(state, "tornNote");
     grantItem(state, "oilCan");
     grantItem(state, "wheelHandle");
+    state.selectedItem = "wheelHandle";
     state.seaGlass = [1, 2, 3];
+    // Cursor resting on the keypad so its hover label shows the room
+    // is touchable, not a painting.
+    mouse.x = 961;
+    mouse.y = 426;
+    hoverSpot = hotspotAt(mouse.x, mouse.y);
     ui.dialValues = [7, 2, 4];
     ui.keypadEntry = "27";
     anim.waterLevel = 0.12;

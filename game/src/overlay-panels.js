@@ -5,6 +5,8 @@
 import {
   PALETTE, fillRounded, strokeRounded, verticalGradient, radialGlow,
   drawText, drawKeeperSymbol, drawPadlockIcon,
+  drawBrushedMetal, drawCornerRivets, drawPaperTexture,
+  drawPanelShadow, drawOrnamentalRule,
 } from "./drawing-helpers.js";
 import { INTRO_LINES, HOW_TO_PLAY_LINES, ENDING_LINES, GAME_TITLE } from "./story-and-clues.js";
 import { formatElapsed } from "./game-state.js";
@@ -47,19 +49,34 @@ export function overlayButtons(state, ui) {
   return buttons;
 }
 
-function drawPanelShell(ctx, title, subtitle) {
+function drawPanelShell(ctx, title, subtitle, titleSize = 30) {
   ctx.save();
   ctx.fillStyle = "rgba(4,12,17,0.62)";
   ctx.fillRect(0, 58, 1280, 566);
   radialGlow(ctx, 640, 360, 430, "rgba(87,200,189,0.5)", 0.28);
+  drawPanelShadow(ctx, PANEL.x, PANEL.y, PANEL.w, PANEL.h, 18);
   fillRounded(ctx, PANEL.x, PANEL.y, PANEL.w, PANEL.h, 18, verticalGradient(ctx, PANEL.x, PANEL.y, PANEL.w, PANEL.h, [
-    [0, "#1d3641"], [1, "#10222b"],
+    [0, "#223e4a"], [0.5, "#18303c"], [1, "#0e2029"],
   ]));
+  drawBrushedMetal(ctx, PANEL.x, PANEL.y, PANEL.w, PANEL.h, 18, 0.05);
+  // Lantern light raking in from the top-left.
+  const rake = ctx.createLinearGradient(PANEL.x, PANEL.y, PANEL.x + PANEL.w, PANEL.y + PANEL.h);
+  rake.addColorStop(0, "rgba(255,205,140,0.13)");
+  rake.addColorStop(0.45, "rgba(255,205,140,0)");
+  rake.addColorStop(1, "rgba(0,0,0,0.22)");
+  fillRounded(ctx, PANEL.x, PANEL.y, PANEL.w, PANEL.h, 18, rake);
   strokeRounded(ctx, PANEL.x, PANEL.y, PANEL.w, PANEL.h, 18, PALETTE.brass, 3);
   strokeRounded(ctx, PANEL.x + 10, PANEL.y + 10, PANEL.w - 20, PANEL.h - 20, 13, "rgba(201,164,92,0.4)", 1.6);
-  drawText(ctx, title, 640, PANEL.y + 48, { font: "bold 30px Georgia, serif", color: PALETTE.parchment, align: "center" });
-  if (subtitle) drawText(ctx, subtitle, 640, PANEL.y + 84, {
-    font: "italic 16px Georgia, serif", color: "#a8cdc4", align: "center",
+  drawCornerRivets(ctx, PANEL.x, PANEL.y, PANEL.w, PANEL.h, 17, 4.5);
+  ctx.save();
+  if ("letterSpacing" in ctx) ctx.letterSpacing = "3px";
+  drawText(ctx, title, 640, PANEL.y + 48, {
+    font: `bold ${titleSize}px Georgia, serif`, color: PALETTE.parchment, align: "center",
+  });
+  ctx.restore();
+  drawOrnamentalRule(ctx, 640, PANEL.y + 70, 150);
+  if (subtitle) drawText(ctx, subtitle, 640, PANEL.y + 92, {
+    font: "italic 15.5px Georgia, serif", color: "#a8cdc4", align: "center",
   });
   ctx.restore();
 }
@@ -73,17 +90,70 @@ function drawCloseButton(ctx, hoverButtonId) {
 }
 
 function drawPrimaryButton(ctx, rect, label, hovered) {
-  fillRounded(ctx, rect.x, rect.y, rect.w, rect.h, 12, verticalGradient(ctx, rect.x, rect.y, rect.w, rect.h, [
-    [0, hovered ? "#e8c87e" : "#c9a45c"], [1, hovered ? "#c9a45c" : "#8a6c34"],
+  const lift = hovered ? -2 : 0;
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.55)";
+  ctx.shadowBlur = hovered ? 16 : 9;
+  ctx.shadowOffsetY = hovered ? 7 : 4;
+  fillRounded(ctx, rect.x, rect.y + lift, rect.w, rect.h, 12, verticalGradient(ctx, rect.x, rect.y + lift, rect.w, rect.h, [
+    [0, hovered ? "#f2d894" : "#dcba72"], [0.5, hovered ? "#e8c87e" : "#c9a45c"], [1, hovered ? "#b28c42" : "#8a6c34"],
   ]));
-  strokeRounded(ctx, rect.x, rect.y, rect.w, rect.h, 12, "#4a3512", 2);
-  drawText(ctx, label, rect.x + rect.w / 2, rect.y + rect.h / 2 + 1, {
-    font: "bold 19px Georgia, serif", color: "#2a1d08", align: "center",
+  ctx.restore();
+  drawBrushedMetal(ctx, rect.x, rect.y + lift, rect.w, rect.h, 12, 0.1);
+  strokeRounded(ctx, rect.x, rect.y + lift, rect.w, rect.h, 12, "#4a3512", 2);
+  strokeRounded(ctx, rect.x + 3, rect.y + lift + 3, rect.w - 6, rect.h - 6, 9, "rgba(255,244,205,0.55)", 1.2);
+  ctx.save();
+  if ("letterSpacing" in ctx) ctx.letterSpacing = "2px";
+  drawText(ctx, label, rect.x + rect.w / 2, rect.y + lift + rect.h / 2 + 1, {
+    font: "bold 18px Georgia, serif", color: "#2a1d08", align: "center",
   });
+  ctx.restore();
 }
 
-export function drawOverlay(ctx, state, ui, hoverButtonId) {
+// A machined key/button face: gradient, brushing, top highlight,
+// bottom shade — hover lifts it, pressed sinks it into the panel.
+function drawMachinedKey(ctx, rect, { hovered = false, pressed = false, radius = 10 } = {}) {
+  const dy = pressed ? 2 : hovered ? -2 : 0;
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.5)";
+  ctx.shadowBlur = pressed ? 3 : 8;
+  ctx.shadowOffsetY = pressed ? 1 : 4;
+  fillRounded(ctx, rect.x, rect.y + dy, rect.w, rect.h, radius, verticalGradient(ctx, rect.x, rect.y + dy, rect.w, rect.h, pressed
+    ? [[0, "#dcba72"], [1, "#a8843f"]]
+    : hovered
+      ? [[0, "#49626e"], [1, "#2c424e"]]
+      : [[0, "#35525e"], [1, "#1d3039"]]));
+  ctx.restore();
+  drawBrushedMetal(ctx, rect.x, rect.y + dy, rect.w, rect.h, radius, 0.09);
+  strokeRounded(ctx, rect.x, rect.y + dy, rect.w, rect.h, radius,
+    pressed ? PALETTE.brassBright : "rgba(160,210,205,0.55)", pressed ? 2.4 : 1.8);
+  ctx.strokeStyle = "rgba(255,255,255,0.20)";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(rect.x + radius, rect.y + dy + 2);
+  ctx.lineTo(rect.x + rect.w - radius, rect.y + dy + 2);
+  ctx.stroke();
+  return dy;
+}
+
+export function drawOverlay(ctx, state, ui, hoverButtonId, progress = 1) {
   if (!state.overlay) return;
+  if (progress < 1) {
+    const ease = 1 - Math.pow(1 - progress, 3);
+    ctx.save();
+    ctx.globalAlpha = ease;
+    ctx.translate(640, 360);
+    const scale = 0.955 + ease * 0.045;
+    ctx.scale(scale, scale);
+    ctx.translate(-640, -360);
+    drawOverlayPanel(ctx, state, ui, hoverButtonId);
+    ctx.restore();
+    return;
+  }
+  drawOverlayPanel(ctx, state, ui, hoverButtonId);
+}
+
+function drawOverlayPanel(ctx, state, ui, hoverButtonId) {
   if (state.overlay === "intro") return drawIntroPanel(ctx, state, hoverButtonId);
   if (state.overlay === "ending") return drawEndingPanel(ctx, state, ui, hoverButtonId);
   if (state.overlay === "reading") return drawReadingPanel(ctx, ui, hoverButtonId);
@@ -94,14 +164,29 @@ export function drawOverlay(ctx, state, ui, hoverButtonId) {
 }
 
 function drawIntroPanel(ctx, state, hoverButtonId) {
-  drawPanelShell(ctx, GAME_TITLE, "an escape room in one room · three locks · every clue in plain sight");
-  drawKeeperSymbol(ctx, "moon", 478, 196, 17, PALETTE.brassBright);
-  drawKeeperSymbol(ctx, "wave", 586, 196, 17, PALETTE.tealGlow);
-  drawKeeperSymbol(ctx, "star", 694, 196, 17, PALETTE.brassBright);
-  drawKeeperSymbol(ctx, "shell", 802, 196, 17, PALETTE.tealGlow);
+  drawPanelShell(ctx, GAME_TITLE, "an escape room in one room · three locks · every clue in plain sight", 34);
+  // The four keeper symbols flank the start button like a maker's mark.
+  drawKeeperSymbol(ctx, "moon", 436, 539, 14, PALETTE.brassBright);
+  drawKeeperSymbol(ctx, "wave", 474, 539, 14, PALETTE.tealGlow);
+  drawKeeperSymbol(ctx, "star", 806, 539, 14, PALETTE.brassBright);
+  drawKeeperSymbol(ctx, "shell", 844, 539, 14, PALETTE.tealGlow);
+  // The keeper's log page itself: aged paper under the story lines.
+  const page = { x: 428, y: 222, w: 424, h: 212 };
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.55)";
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetY = 8;
+  fillRounded(ctx, page.x, page.y, page.w, page.h, 6, verticalGradient(ctx, page.x, page.y, page.w, page.h, [
+    [0, "#efe3c6"], [1, "#d8c096"],
+  ]));
+  ctx.restore();
+  drawPaperTexture(ctx, page.x, page.y, page.w, page.h, 6);
+  strokeRounded(ctx, page.x, page.y, page.w, page.h, 6, "rgba(90,70,40,0.75)", 2);
   INTRO_LINES.forEach((line, index) => {
-    drawText(ctx, line, 640, 238 + index * 23, {
-      font: "17.5px Georgia, serif", color: PALETTE.parchment, align: "center",
+    const isLog = index < 4;
+    drawText(ctx, line, 640, 243 + index * 22, {
+      font: isLog ? "italic 16.5px Georgia, serif" : "16.5px Georgia, serif",
+      color: "#3a2a14", align: "center",
     });
   });
   HOW_TO_PLAY_LINES.forEach((line, index) => {
@@ -142,6 +227,7 @@ function drawReadingPanel(ctx, ui, hoverButtonId) {
   fillRounded(ctx, paper.x, paper.y, paper.w, paper.h, 8, verticalGradient(ctx, paper.x, paper.y, paper.w, paper.h, [
     [0, "#efe3c6"], [1, "#dcc9a2"],
   ]));
+  drawPaperTexture(ctx, paper.x, paper.y, paper.w, paper.h, 8);
   strokeRounded(ctx, paper.x, paper.y, paper.w, paper.h, 8, "rgba(90,70,40,0.7)", 2);
   ui.reading.lines.forEach((line, index) => {
     const isTitle = index === 0 && line === line.toUpperCase() && line.length > 3;
@@ -185,6 +271,18 @@ function drawDrawerPanel(ctx, state, ui, hoverButtonId) {
       ctx.lineWidth = 2.4;
       ctx.stroke();
     }
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, 350, 52, 0, Math.PI * 2);
+    ctx.clip();
+    drawBrushedMetal(ctx, cx - 52, 298, 104, 104, 52, 0.12);
+    const dialShade = ctx.createRadialGradient(cx - 18, 328, 8, cx, 350, 56);
+    dialShade.addColorStop(0, "rgba(255,248,220,0.35)");
+    dialShade.addColorStop(0.7, "rgba(255,248,220,0)");
+    dialShade.addColorStop(1, "rgba(60,40,10,0.38)");
+    ctx.fillStyle = dialShade;
+    ctx.fillRect(cx - 52, 298, 104, 104);
+    ctx.restore();
     drawText(ctx, String(value), cx, 352, { font: "bold 52px Georgia, serif", color: "#2a1d08", align: "center" });
     drawText(ctx, "▼", cx, 428, {
       font: "bold 26px Georgia, serif",
@@ -224,10 +322,9 @@ function drawKeypadPanel(ctx, state, ui, hoverButtonId) {
     const rect = { x: 520 + col * 86, y: 292 + row * 62, w: 74, h: 52 };
     const id = `key:${key === "↵" ? "enter" : key}`;
     const hovered = hoverButtonId === id;
-    fillRounded(ctx, rect.x, rect.y, rect.w, rect.h, 10, hovered ? "#c9a45c" : "#2c424e");
-    strokeRounded(ctx, rect.x, rect.y, rect.w, rect.h, 10, "rgba(160,210,205,0.55)", 1.8);
-    drawText(ctx, key, rect.x + rect.w / 2, rect.y + rect.h / 2 + 1, {
-      font: "bold 24px Georgia, serif", color: hovered ? "#2a1d08" : PALETTE.parchment, align: "center",
+    const dy = drawMachinedKey(ctx, rect, { hovered });
+    drawText(ctx, key, rect.x + rect.w / 2, rect.y + dy + rect.h / 2 + 1, {
+      font: "bold 24px Georgia, serif", color: hovered ? PALETTE.brassBright : PALETTE.parchment, align: "center",
     });
   });
   drawCloseButton(ctx, hoverButtonId);
@@ -247,10 +344,9 @@ function drawSafePanel(ctx, state, ui, hoverButtonId) {
     const rect = { x: 428 + index * 112, y: 300, w: 96, h: 110 };
     const pressed = ui.safeEntry.includes(symbol);
     const hovered = hoverButtonId === `symbol:${symbol}`;
-    fillRounded(ctx, rect.x, rect.y, rect.w, rect.h, 14, pressed ? "#c9a45c" : hovered ? "#35525e" : "#22343e");
-    strokeRounded(ctx, rect.x, rect.y, rect.w, rect.h, 14, pressed ? PALETTE.brassBright : "rgba(160,210,205,0.55)", 2.4);
-    drawKeeperSymbol(ctx, symbol, rect.x + 48, rect.y + 44, 26, pressed ? "#2a1d08" : PALETTE.brassBright);
-    drawText(ctx, symbol.toUpperCase(), rect.x + 48, rect.y + 88, {
+    const dy = drawMachinedKey(ctx, rect, { hovered, pressed, radius: 14 });
+    drawKeeperSymbol(ctx, symbol, rect.x + 48, rect.y + dy + 44, 26, pressed ? "#2a1d08" : PALETTE.brassBright);
+    drawText(ctx, symbol.toUpperCase(), rect.x + 48, rect.y + dy + 88, {
       font: "bold 14px Georgia, serif", color: pressed ? "#2a1d08" : PALETTE.parchment, align: "center",
     });
   });

@@ -5,6 +5,7 @@ import { TOP_BAR, INVENTORY_BAR, TOP_BUTTONS, inventorySlotRect, INVENTORY_SLOTS
 import {
   PALETTE, fillRounded, strokeRounded, verticalGradient, drawText,
   drawKeeperSymbol, drawKeyIcon, drawPadlockIcon,
+  drawBrushedMetal, drawRivets,
 } from "./drawing-helpers.js";
 import { GAME_TITLE, ITEM_CATALOG, objectiveForState, lockProgress } from "./story-and-clues.js";
 import { formatElapsed, hintIsAvailable } from "./game-state.js";
@@ -13,8 +14,10 @@ import { drawOilCanShape, drawWheelHandleShape } from "./room-renderer.js";
 export function drawTopBar(ctx, state, anim) {
   ctx.fillStyle = verticalGradient(ctx, 0, 0, TOP_BAR.w, TOP_BAR.h, [[0, "#12262f"], [1, "#0a1a22"]]);
   ctx.fillRect(TOP_BAR.x, TOP_BAR.y, TOP_BAR.w, TOP_BAR.h);
+  drawBrushedMetal(ctx, 0, 0, TOP_BAR.w, TOP_BAR.h, 0, 0.05);
   ctx.fillStyle = "rgba(201,164,92,0.65)";
   ctx.fillRect(0, TOP_BAR.h - 2, TOP_BAR.w, 2);
+  drawRivets(ctx, [[14, 14], [1266, 14]], 3.4);
 
   drawKeeperSymbol(ctx, "moon", 34, 29, 15, PALETTE.brassBright);
   drawText(ctx, GAME_TITLE, 58, 29, { font: "bold 21px Georgia, serif", color: PALETTE.parchment });
@@ -29,7 +32,9 @@ export function drawTopBar(ctx, state, anim) {
     const isHint = button.id === "hint";
     const hintReady = isHint && hintIsAvailable(state);
     const label = button.id === "mute" ? (state.muted ? "MUTED" : "SOUND") : button.label;
-    fillRounded(ctx, r.x, r.y, r.w, r.h, 8, hintReady ? "#c9a45c" : "#1d3641");
+    fillRounded(ctx, r.x, r.y, r.w, r.h, 8, verticalGradient(ctx, r.x, r.y, r.w, r.h, hintReady
+      ? [[0, "#dcba72"], [1, "#a8843f"]] : [[0, "#27444f"], [1, "#162b34"]]));
+    drawBrushedMetal(ctx, r.x, r.y, r.w, r.h, 8, 0.09);
     strokeRounded(ctx, r.x, r.y, r.w, r.h, 8, hintReady ? PALETTE.brassBright : "rgba(160,210,205,0.45)", 1.8);
     drawText(ctx, label, r.x + r.w / 2, r.y + r.h / 2 + 0.5, {
       font: "bold 13px Georgia, serif",
@@ -46,7 +51,12 @@ export function drawToast(ctx, state, timeMs) {
   ctx.save();
   ctx.globalAlpha = alpha;
   const width = Math.min(920, 60 + state.toast.length * 8.4);
-  fillRounded(ctx, 640 - width / 2, y - 17, width, 34, 17, "rgba(8,22,29,0.86)");
+  ctx.shadowColor = "rgba(0,0,0,0.6)";
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 5;
+  fillRounded(ctx, 640 - width / 2, y - 17, width, 34, 17, "rgba(8,22,29,0.88)");
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
   strokeRounded(ctx, 640 - width / 2, y - 17, width, 34, 17, "rgba(201,164,92,0.55)", 1.6);
   drawText(ctx, state.toast, 640, y + 0.5, {
     font: "italic 16px Georgia, serif", color: PALETTE.parchment, align: "center",
@@ -71,8 +81,10 @@ export function drawInventoryBar(ctx, state, hoverItemIndex) {
   const bar = INVENTORY_BAR;
   ctx.fillStyle = verticalGradient(ctx, 0, bar.y, bar.w, bar.h, [[0, "#12262f"], [1, "#08161e"]]);
   ctx.fillRect(bar.x, bar.y, bar.w, bar.h);
+  drawBrushedMetal(ctx, 0, bar.y, bar.w, bar.h, 0, 0.05);
   ctx.fillStyle = "rgba(201,164,92,0.65)";
   ctx.fillRect(0, bar.y, bar.w, 2);
+  drawRivets(ctx, [[14, bar.y + 14], [1266, bar.y + 14], [14, bar.y + bar.h - 14], [1266, bar.y + bar.h - 14]], 3.4);
 
   drawText(ctx, "INVENTORY", 28, bar.y + 30, { font: "bold 16px Georgia, serif", color: PALETTE.brassBright });
   drawText(ctx, "what you have found", 28, bar.y + 52, { font: "italic 12.5px Georgia, serif", color: "#8fb3ad" });
@@ -93,7 +105,13 @@ export function drawInventoryBar(ctx, state, hoverItemIndex) {
     const slot = inventorySlotRect(index);
     const itemId = state.inventory[index];
     const selected = itemId && state.selectedItem === itemId;
-    fillRounded(ctx, slot.x, slot.y, slot.w, slot.h, 10, selected ? "#2c4a3a" : "#162b34");
+    fillRounded(ctx, slot.x, slot.y, slot.w, slot.h, 10, verticalGradient(ctx, slot.x, slot.y, slot.w, slot.h, selected
+      ? [[0, "#35573f"], [1, "#223d2b"]] : [[0, "#1d3641"], [1, "#101f27"]]));
+    // Recessed slot: inner top shade, bottom lip of light.
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.fillRect(slot.x + 5, slot.y + 3, slot.w - 10, 3);
+    ctx.fillStyle = "rgba(255,240,200,0.10)";
+    ctx.fillRect(slot.x + 5, slot.y + slot.h - 5, slot.w - 10, 2);
     strokeRounded(ctx, slot.x, slot.y, slot.w, slot.h, 10,
       selected ? PALETTE.okGreen : hoverItemIndex === index && itemId ? PALETTE.brassBright : "rgba(140,180,175,0.4)",
       selected || (hoverItemIndex === index && itemId) ? 2.6 : 1.6);

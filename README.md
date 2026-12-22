@@ -16,7 +16,15 @@ A storm presses on the glass: lightning, fog under the door, a portrait
 whose eyes follow you, and the last keeper's log entry to explain none of it.
 Five shards of glowing sea glass hide around the room for collectors;
 the ending ranks your escape by shards found, time, clicks and hints.
-Synthesised sound, autosave, timer, and an ending card included.
+A synthesised suspense score plays underneath — a breathing minor-key
+drone, sparse dissonant piano, a heartbeat that surfaces as each lock
+falls, string-swell stingers on unlocks and lightning, and a brief
+major-key dawn resolution at the escape — all WebAudio, no audio files,
+starting on first click and silenced with M. The refined edition adds
+brushed-brass panels with rivets, an aged-paper keeper's log, machined
+keypad and symbol keys, wood grain and wall moulding, panel entrance
+transitions, and a dawn wash as the door opens. Autosave, timer, and
+an ending card included.
 Plays offline in a desktop browser from its own files; no network requests.
 
 ## Run it
