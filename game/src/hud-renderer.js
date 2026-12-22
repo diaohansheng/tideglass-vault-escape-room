@@ -9,6 +9,7 @@ import {
 } from "./drawing-helpers.js";
 import { GAME_TITLE, ITEM_CATALOG, objectiveForState, lockProgress } from "./story-and-clues.js";
 import { formatElapsed, hintIsAvailable } from "./game-state.js";
+import { achievementCount, ACHIEVEMENTS } from "./achievements.js";
 import { drawOilCanShape, drawWheelHandleShape } from "./room-renderer.js";
 
 export function drawTopBar(ctx, state, anim) {
@@ -50,16 +51,43 @@ export function drawToast(ctx, state, timeMs) {
   const y = 606;
   ctx.save();
   ctx.globalAlpha = alpha;
-  const width = Math.min(920, 60 + state.toast.length * 8.4);
+  const width = Math.min(980, 64 + state.toast.length * 9.2);
   ctx.shadowColor = "rgba(0,0,0,0.6)";
   ctx.shadowBlur = 14;
   ctx.shadowOffsetY = 5;
-  fillRounded(ctx, 640 - width / 2, y - 17, width, 34, 17, "rgba(8,22,29,0.88)");
+  fillRounded(ctx, 640 - width / 2, y - 19, width, 38, 19, "rgba(8,22,29,0.9)");
   ctx.shadowBlur = 0;
   ctx.shadowOffsetY = 0;
-  strokeRounded(ctx, 640 - width / 2, y - 17, width, 34, 17, "rgba(201,164,92,0.55)", 1.6);
+  strokeRounded(ctx, 640 - width / 2, y - 19, width, 38, 19, "rgba(201,164,92,0.6)", 1.6);
   drawText(ctx, state.toast, 640, y + 0.5, {
-    font: "italic 16px Georgia, serif", color: PALETTE.parchment, align: "center",
+    font: "italic 17.5px Georgia, serif", color: PALETTE.parchment, align: "center",
+  });
+  ctx.restore();
+}
+
+// Achievement banner: slides in under the top bar when a milestone
+// lands, naming what was earned and the state that earned it.
+export function drawAchievementBanner(ctx, state, timeMs) {
+  const banner = state.achievementBanner;
+  if (!banner) return;
+  const age = timeMs - banner.at;
+  if (age > 7000) return;
+  const slide = Math.min(1, age / 350);
+  const fade = age > 5800 ? Math.max(0, 1 - (age - 5800) / 1200) : 1;
+  const y = 66 + slide * 8;
+  const label = `★ ACHIEVEMENT — ${banner.title}: ${banner.detail}`;
+  const width = Math.min(860, 70 + label.length * 8.6);
+  ctx.save();
+  ctx.globalAlpha = fade;
+  ctx.shadowColor = "rgba(0,0,0,0.65)";
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetY = 5;
+  fillRounded(ctx, 640 - width / 2, y, width, 40, 20, verticalGradient(ctx, 640, y, width, 40, [[0, "#2c2410"], [1, "#171106"]]));
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+  strokeRounded(ctx, 640 - width / 2, y, width, 40, 20, PALETTE.brassBright, 2);
+  drawText(ctx, label, 640, y + 20.5, {
+    font: "bold 16.5px Georgia, serif", color: "#f4d98c", align: "center",
   });
   ctx.restore();
 }
@@ -100,6 +128,10 @@ export function drawInventoryBar(ctx, state, hoverItemIndex) {
     ctx.fillRect(-5, -5, 10, 10);
     ctx.restore();
   }
+  // Achievement tally beside the shards: real milestones, counted live.
+  drawText(ctx, `★ ${achievementCount(state)}/${ACHIEVEMENTS.length}`, 148, bar.y + 30, {
+    font: "bold 14px Georgia, serif", color: PALETTE.brassBright,
+  });
 
   for (let index = 0; index < INVENTORY_SLOTS; index += 1) {
     const slot = inventorySlotRect(index);

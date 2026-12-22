@@ -43,7 +43,29 @@ the porthole moon and lanterns, contact shadows grounding every piece
 of furniture, diagonal sheen on the tide-tank and cabinet glass,
 verdigris patina freckling the vault-door brass, machined bevels with
 worn edges on the close-up panels, and a split-tone grade with film
-grain that keeps the door the focal point.
+grain that keeps the door the focal point. Eight achievements track
+the run live — Cross-Referenced, First Light, Clean Hands, one for
+each of the three locks, Sea-Glass Collector, and The Keeper's Truth
+for the hidden ending — each raising a banner the moment its real
+game state lands, with the running tally beside the inventory.
+
+## Systems at a glance
+
+- 1 room, 3 locks (brass key, 4-digit keypad, tide wheel), 30
+  clickable objects, 12 puzzle clues, 10 item types.
+- 10-step interlocking chain; two mandatory item combinations
+  (candle + matches, rag + oil); two decoy clues with tells.
+- Two endings: plain escape, or the hidden keeper's truth with all
+  5 sea-glass shards; ending rank by shards, time, clicks, hints.
+- Graded hints (nudge, reasoning, answer) after a stall only;
+  no timer pressure, no failure state, autosave to localStorage.
+- 8 achievements, lock-progress padlocks, objective banner,
+  synthesised suspense score and sound — all WebAudio, no files.
+- Source split by responsibility under `game/src/`: room and door
+  renderers, painterly finish, suspense atmosphere and music score,
+  lore objects, item combining, puzzle logic, story and clues with
+  the hint ladder, achievements, HUD, and overlay close-up panels.
+
 Plays offline in a desktop browser from its own files; no network requests.
 
 ## Run it

@@ -17,7 +17,8 @@ import {
 } from "./story-and-clues.js";
 import { drawRoomShell, drawBookshelf, drawStoppedClock, drawDeskAndDrawer, drawPorthole, drawTideGauge, drawTideTank, drawGlassCabinet, drawWallSafe, drawShellRug, drawHangingLantern, drawSeaGlassShards } from "./room-renderer.js";
 import { drawMural, drawVaultDoor } from "./door-renderer.js";
-import { drawTopBar, drawToast, drawHoverLabel, drawInventoryBar } from "./hud-renderer.js";
+import { drawTopBar, drawToast, drawHoverLabel, drawInventoryBar, drawAchievementBanner } from "./hud-renderer.js";
+import { earnedAchievements } from "./achievements.js";
 import { drawOverlay, overlayButtons } from "./overlay-panels.js";
 import { drawDustMotes, drawUnlockSparks } from "./atmosphere-particles.js";
 import {
@@ -81,6 +82,9 @@ let lastFrameAt = performance.now();
 let overlaySeen = state.overlay;
 let overlayOpenedAt = 0;
 let tensionSeen = -1;
+// Achievements already earned when the room loads stay quiet; only a
+// milestone landing during play raises the banner.
+let achievementsSeen = new Set(earnedAchievements(state).map((a) => a.id));
 let lastLightningStingerAt = 0;
 let lastSaveAt = 0;
 
@@ -125,6 +129,7 @@ function restartGame() {
   anim.wheelAngle = 0;
   anim.wheelTargetAngle = 0;
   anim.unlockFx = null;
+  achievementsSeen = new Set();
   setToast(state, "The storm surge has sealed you in. Three locks hold the vault door.");
   persist();
 }
@@ -546,6 +551,12 @@ function drawScene(timeMs) {
   }
   const overlayProgress = shotMode ? 1 : Math.min(1, (performance.now() - overlayOpenedAt) / 260);
   drawOverlay(ctx, state, ui, hoverButtonId, overlayProgress);
+  // The toast doubles as a caption over close-ups, so a dial or safe
+  // panel still says which clues its answer is assembled from.
+  if (state.overlay && state.overlay !== "intro" && state.overlay !== "ending") {
+    drawToast(ctx, state, Date.now());
+  }
+  drawAchievementBanner(ctx, state, Date.now());
 }
 
 // As the vault door opens, dawn spills in: a warm wash from the door
@@ -581,6 +592,12 @@ function frame(now) {
   if (state.overlay !== overlaySeen) {
     overlaySeen = state.overlay;
     overlayOpenedAt = now;
+  }
+  for (const achievement of earnedAchievements(state)) {
+    if (!achievementsSeen.has(achievement.id)) {
+      achievementsSeen.add(achievement.id);
+      state.achievementBanner = { title: achievement.title, detail: achievement.detail, at: Date.now() };
+    }
   }
   const locksOpen = [state.brassKeyUsed, state.keypadSolved, state.wheelTurned].filter(Boolean).length;
   if (locksOpen !== tensionSeen) {
@@ -628,6 +645,7 @@ function applyShotPreset(mode) {
     ui.keypadEntry = "27";
     anim.waterLevel = 0.12;
     setToast(state, "Lock I is open. The keypad wants MOON 2, WAVE 7… in the mural's order.");
+    state.achievementBanner = { title: "Lock I Open", detail: "the brass key turns", at: Date.now() - 400 };
   } else if (mode === "dial") {
     state.sawClock = true;
     state.readChart = true;
