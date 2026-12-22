@@ -5,11 +5,15 @@
 import { VIEW, TOP_BUTTONS, inventorySlotRect, INVENTORY_SLOTS, hotspotAt } from "./layout-and-hotspots.js";
 import {
   createFreshState, loadSavedState, saveState, clearSavedState,
-  setToast, hintIsAvailable, grantItem,
+  setToast, hintIsAvailable, grantItem, hasItem, markProgress,
 } from "./game-state.js";
 import {
   BOOK_LINES, TIDE_CHART_LINES, MURAL_LINES, CLOCK_LINES, RUG_LINES,
   TANK_ETCHING_LINES, ITEM_CATALOG, hintLadderForState,
+  SHIP_LOG_LINES, RADIO_LINES, SHELL_COLLECTION_LINES, OLD_PHOTO_LINES,
+  BAROMETER_LINES, UNSENT_LETTERS_LINES, PORTRAIT_LINES,
+  PORTRAIT_CLEANED_LINES, ALCOVE_DARK_LINES, LAST_LOG_PAGE_LINES,
+  TIDE_GAUGE_LINES,
 } from "./story-and-clues.js";
 import { drawRoomShell, drawBookshelf, drawStoppedClock, drawDeskAndDrawer, drawPorthole, drawTideGauge, drawTideTank, drawGlassCabinet, drawWallSafe, drawShellRug, drawHangingLantern, drawSeaGlassShards } from "./room-renderer.js";
 import { drawMural, drawVaultDoor } from "./door-renderer.js";
@@ -32,6 +36,8 @@ import {
   playUnlockStinger, playLightningStinger, playDawnResolution, resetSuspenseScore,
 } from "./suspense-music-score.js";
 import { lightningFlash } from "./suspense-atmosphere.js";
+import { drawLoreObjects } from "./lore-objects.js";
+import { tryCombineItems, refuseCombine } from "./item-combining.js";
 
 const canvas = document.getElementById("vault-canvas");
 const ctx = canvas.getContext("2d");
@@ -186,7 +192,66 @@ function handleHotspot(spotId) {
   } else if (spotId === "cabinet") {
     tryOpenCabinet(state, fx);
   } else if (spotId === "safe") {
-    state.overlay = "safe";
+    if (!state.safeCleaned) {
+      if (hasItem(state, "oilyRag")) {
+        state.safeCleaned = true;
+        markProgress(state);
+        setToast(state, "The oily rag lifts the grime: MOON, WAVE, STAR, SHELL shine through.");
+        fx.burst(1126, 412);
+        state.overlay = "safe";
+      } else {
+        state.failedAttempts += 1;
+        setToast(state, "Grime buries the safe's symbol buttons. Something soft and oily would clean them.");
+      }
+    } else {
+      state.overlay = "safe";
+    }
+  } else if (spotId === "radio") {
+    openReading("The old radio", "static, and a voice reading numbers", RADIO_LINES);
+  } else if (spotId === "shipLog") {
+    openReading("The keeper's ship log", "habits, corrections, and one old lie", SHIP_LOG_LINES);
+  } else if (spotId === "shellCollection") {
+    openReading("Shell collection", "labelled by year", SHELL_COLLECTION_LINES);
+  } else if (spotId === "oldPhoto") {
+    openReading("Photograph, 1909", "two keepers, one face scratched out", OLD_PHOTO_LINES);
+  } else if (spotId === "barometer") {
+    openReading("The barometer", "fallen past STORM", BAROMETER_LINES);
+  } else if (spotId === "tideGauge") {
+    openReading("The tide gauge", "at the red line", TIDE_GAUGE_LINES);
+  } else if (spotId === "unsentLetters") {
+    openReading("Unsent letters", "tied with twine, none of them sent", UNSENT_LETTERS_LINES);
+  } else if (spotId === "fallenChair") {
+    if (!state.tookRag) {
+      state.tookRag = true;
+      grantItem(state, "rag");
+      markProgress(state);
+      playPickup();
+      setToast(state, "A dry rag draped on the fallen chair. Taken. Dry, it only smears — think oil.");
+    } else {
+      setToast(state, "The chair nobody righted. Whatever sat here left in a hurry.");
+    }
+  } else if (spotId === "portrait") {
+    if (hasItem(state, "oilyRag") && !state.portraitCleaned) {
+      state.portraitCleaned = true;
+      markProgress(state);
+      fx.burst(475, 134);
+      openReading("E. Vane, cleaned", "writing scratched under the varnish", PORTRAIT_CLEANED_LINES);
+    } else {
+      openReading("Keeper portrait", "E. Vane · 1911", PORTRAIT_LINES);
+    }
+  } else if (spotId === "darkAlcove") {
+    if (state.alcoveLit) {
+      openReading("The last log page", "pinned inside the alcove", LAST_LOG_PAGE_LINES);
+    } else if (hasItem(state, "litCandle")) {
+      state.alcoveLit = true;
+      grantItem(state, "wheelHandle");
+      markProgress(state);
+      playPickup();
+      fx.burst(590, 322);
+      openReading("The last log page", "candlelight finds what darkness kept", LAST_LOG_PAGE_LINES);
+    } else {
+      openReading("The dark alcove", "too dark to reach into", ALCOVE_DARK_LINES);
+    }
   } else if (spotId === "rug") {
     state.countedRug = true;
     openReading("The shell rug", "nine shells around one pearl", RUG_LINES);
@@ -286,6 +351,15 @@ function handleTopButton(buttonId) {
 function handleInventoryClick(index) {
   const itemId = state.inventory[index];
   if (!itemId) return;
+  const previouslySelected = state.selectedItem;
+  if (previouslySelected && previouslySelected !== itemId && hasItem(state, previouslySelected)) {
+    if (tryCombineItems(state, previouslySelected, itemId, fx)) return;
+    if (itemId !== "tornNote") {
+      refuseCombine(state, previouslySelected, itemId, (id) => ITEM_CATALOG[id].shortName);
+      state.selectedItem = itemId;
+      return;
+    }
+  }
   state.selectedItem = itemId;
   playPickup();
   if (itemId === "tornNote") {
@@ -446,6 +520,7 @@ function drawScene(timeMs) {
   drawGlassCabinet(ctx, state, hoverId);
   drawWallSafe(ctx, state, ui.safeEntry, hoverId);
   drawKeeperPortrait(ctx, mouse, timeMs);
+  drawLoreObjects(ctx, state, timeMs, hoverId);
   drawCobwebs(ctx);
   drawSeaGlassShards(ctx, state, timeMs, hoverId);
   drawDoorFog(ctx, timeMs, anim.doorOpenProgress);
@@ -526,8 +601,12 @@ function applyShotPreset(mode) {
     state.tankDrained = true;
     state.safeOpen = true;
     state.brassKeyUsed = true;
+    state.safeCleaned = true;
+    state.alcoveLit = true;
+    state.tookRag = true;
     grantItem(state, "tornNote");
-    grantItem(state, "oilCan");
+    grantItem(state, "litCandle");
+    grantItem(state, "oilyRag");
     grantItem(state, "wheelHandle");
     state.selectedItem = "wheelHandle";
     state.seaGlass = [1, 2, 3];
@@ -536,30 +615,34 @@ function applyShotPreset(mode) {
     mouse.x = 961;
     mouse.y = 426;
     hoverSpot = hotspotAt(mouse.x, mouse.y);
-    ui.dialValues = [7, 2, 4];
+    ui.dialValues = [8, 2, 4];
     ui.keypadEntry = "27";
     anim.waterLevel = 0.12;
     setToast(state, "Lock I is open. The keypad wants MOON 2, WAVE 7… in the mural's order.");
   } else if (mode === "dial") {
     state.sawClock = true;
     state.readChart = true;
-    ui.dialValues = [7, 2, 0];
+    ui.dialValues = [8, 2, 0];
     state.overlay = "drawer";
-    setToast(state, "The clock stopped at 7:24. The drawer remembers.");
+    setToast(state, "Clock 7:24, dials one hour fast: the drawer wants 8-2-4.");
   } else if (mode === "safe") {
     state.drawerOpen = true;
     state.cabinetOpen = true;
     state.valveOiled = true;
     state.tankDrained = true;
     state.readBook = true;
+    state.safeCleaned = true;
+    state.alcoveLit = true;
+    state.tookRag = true;
     grantItem(state, "tornNote");
-    grantItem(state, "oilCan");
+    grantItem(state, "litCandle");
+    grantItem(state, "oilyRag");
     grantItem(state, "wheelHandle");
-    ui.dialValues = [7, 2, 4];
+    ui.dialValues = [8, 2, 4];
     ui.safeEntry = ["star", "moon"];
     anim.waterLevel = 0.12;
     state.overlay = "safe";
-    setToast(state, "The keeper's order: STAR, MOON, SHELL, WAVE.");
+    setToast(state, "High water corrects the book: STAR, MOON, WAVE, SHELL.");
   } else if (mode === "escape") {
     state.drawerOpen = true;
     state.cabinetOpen = true;
@@ -573,8 +656,11 @@ function applyShotPreset(mode) {
     state.wheelTurned = true;
     state.escaped = true;
     state.seaGlass = [0, 1, 2, 3, 4];
+    state.safeCleaned = true;
+    state.alcoveLit = true;
     grantItem(state, "tornNote");
-    ui.dialValues = [7, 2, 4];
+    grantItem(state, "litCandle");
+    ui.dialValues = [8, 2, 4];
     anim.waterLevel = 0.12;
     anim.doorOpenProgress = 1;
     anim.wheelAngle = Math.PI * 2;

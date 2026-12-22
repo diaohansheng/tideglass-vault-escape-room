@@ -16,9 +16,10 @@ export const INTRO_LINES = [
 ];
 
 export const HOW_TO_PLAY_LINES = [
-  "Click objects to inspect and use them; found items collect below.",
-  "Five shards of sea glass glow around the room — collect them all.",
-  "Esc closes a close-up · H hint · M mute · R restart",
+  "Click objects to inspect; click two inventory items to combine them.",
+  "Some clues are old, and old clues lie. Check their dates.",
+  "Five sea-glass shards hide here. All five change the ending.",
+  "Esc closes a close-up · H graded hint · M mute · R restart",
 ];
 
 export const ITEM_CATALOG = {
@@ -47,6 +48,31 @@ export const ITEM_CATALOG = {
     shortName: "Wheel handle",
     examine: "A crank handle with a square socket — the missing grip of the tide wheel.",
   },
+  rag: {
+    name: "Dry rag",
+    shortName: "Rag",
+    examine: "A clean-ish rag from the fallen chair. Dry, it only smears grime around. Think oil.",
+  },
+  matches: {
+    name: "Box of matches",
+    shortName: "Matches",
+    examine: "Keeper's matches, still dry. They want something worth lighting.",
+  },
+  candle: {
+    name: "Stub candle",
+    shortName: "Candle",
+    examine: "A stub of tallow candle from the cabinet. Unlit, it is only a promise.",
+  },
+  litCandle: {
+    name: "Lit candle",
+    shortName: "Lit candle",
+    examine: "A small, brave flame. Carry it to the dark alcove in the bookshelf.",
+  },
+  oilyRag: {
+    name: "Oily rag",
+    shortName: "Oily rag",
+    examine: "Rag soaked in lamp oil. It will lift grime off the safe's symbol buttons — or a portrait.",
+  },
 };
 
 export const BOOK_LINES = [
@@ -59,7 +85,9 @@ export const BOOK_LINES = [
   "        then SHELL, then WAVE.”",
   "",
   "A second hand has pencilled beneath:",
-  "“And the STAR keeps the number 4.”",
+  "“And the STAR keeps the number 4.",
+  "But mind the tide: the chart corrects",
+  "the order on a high-water night.”",
 ];
 
 export const TIDE_CHART_LINES = [
@@ -69,9 +97,10 @@ export const TIDE_CHART_LINES = [
   "High water ....... the vault groans",
   "Low water ......... the vault rests",
   "",
-  "Scrawled in the margin:",
-  "“The drawer still remembers the hour",
-  "the old clock stopped.”",
+  "Scrawled in the margin, in fresh ink:",
+  "“High water tonight — the vault groans.",
+  "When it groans, WAVE shoulders",
+  "before SHELL. The book is for low water.”",
 ];
 
 export const SAFE_INNER_LINES = [
@@ -112,6 +141,127 @@ export const CLOCK_LINES = [
   "The observatory clock stopped long ago,",
   "its hands frozen at 7:24. The second hand",
   "still twitches, as if it remembers.",
+  "",
+  "But is 7:24 the drawer's number?",
+  "The ship log on the desk keeps",
+  "the keeper's habits. Cross-check it.",
+];
+
+export const SHIP_LOG_LINES = [
+  "SHIP LOG — KEEPER'S HAND",
+  "",
+  "“Dials run one hour fast since the",
+  "spring tide, and I never reset them.",
+  "Whatever hour the clock shows,",
+  "the drawer wants one more.”",
+  "",
+  "An older page, brown ink, dated 1909:",
+  "“Keypad: 2 9 4 7.” — but the keypad",
+  "was replaced in 1912. Old ink lies.",
+];
+
+export const RADIO_LINES = [
+  "You turn the dial. Static, then a voice",
+  "reading numbers through the storm:",
+  "",
+  "“…seven… two… four… seven… two…”",
+  "",
+  "A shipping forecast, years out of date,",
+  "or the sea practising. Either way,",
+  "it is not talking to you.",
+];
+
+export const SHELL_COLLECTION_LINES = [
+  "Every shell labelled by year, in a",
+  "hand that never hurried. The newest",
+  "label, still pale, reads:",
+  "",
+  "“High-water year. WAVE before SHELL,",
+  "as the chart says. Trust the chart",
+  "over the book when the vault groans.”",
+];
+
+export const OLD_PHOTO_LINES = [
+  "Two keepers before the vault door, 1909.",
+  "One face has been scratched out with a pin,",
+  "patiently, line by line.",
+  "",
+  "On the back, in pencil:",
+  "“E. Vane and —. He answered it.",
+  "We do not say his name in the room.”",
+];
+
+export const BAROMETER_LINES = [
+  "The needle has fallen past STORM",
+  "and taps the glass, asking to be let",
+  "further down. High water, then —",
+  "the chart's correction applies tonight.",
+];
+
+export const UNSENT_LETTERS_LINES = [
+  "Letters tied with twine, none of them sent.",
+  "The top one begins:",
+  "",
+  "“If the knocking starts again I will",
+  "count the sea glass into the door and",
+  "let the tide take the room instead—”",
+  "",
+  "It ends there. They all end there.",
+];
+
+export const PORTRAIT_LINES = [
+  "E. VANE · 1911. The varnish is thick",
+  "with lamp soot; his eyes follow you",
+  "because the painter was very good.",
+  "Probably because the painter was good.",
+];
+
+export const PORTRAIT_CLEANED_LINES = [
+  "The oily rag lifts forty years of soot.",
+  "Under the varnish, scratched into the",
+  "paint with a pin, small and steady:",
+  "",
+  "“Five pieces of the tide, carried out",
+  "together, and it cannot follow you.",
+  "Fewer, and it knows your name. — E.V.”",
+];
+
+export const ALCOVE_DARK_LINES = [
+  "An arched alcove in the bookshelf's lowest shelf,",
+  "black as the inside of a shell.",
+  "Something in there has a handle's shape.",
+  "You need a flame to reach it safely.",
+];
+
+export const LAST_LOG_PAGE_LINES = [
+  "THE LAST LOG PAGE",
+  "",
+  "“I hid the wheel handle in the alcove",
+  "where only candlelight goes, and the",
+  "safe's buttons under grime, so that",
+  "whoever opens this room must work",
+  "for it slowly, the way I did.”",
+  "",
+  "Beneath the page: the tide-wheel handle.",
+];
+
+export const TIDE_GAUGE_LINES = [
+  "The tide gauge stands at the red line:",
+  "high water, the vault groaning under",
+  "the pressure of the whole sea.",
+  "Tonight, the chart outranks the book.",
+];
+
+export const HIDDEN_ENDING_LINES = [
+  "Five shards of sea glass, carried out together,",
+  "and the knocking stops mid-knock —",
+  "as if the tide has counted them and is satisfied.",
+  "",
+  "On the wet stone you find a sixth thing:",
+  "the last log page, dry, in a hand you know.",
+  "“You kept the observatory, Wren. Now it keeps",
+  "its distance.” The lantern behind you goes out,",
+  "gently, like an eye closing in sleep.",
 ];
 
 export const ENDING_LINES = [
@@ -132,10 +282,12 @@ export function objectiveForState(state) {
   if (state.escaped) return "You are out. The sea kept its secrets; you kept yours.";
   const locks = lockProgress(state);
   if (locks.open === 3) return "All three locks are open — pull the vault door wide.";
-  if (!state.drawerOpen) return "Objective: find a way into the desk drawer (its dials want 3 numbers).";
+  if (!state.drawerOpen) return "Objective: the drawer dials want 3 numbers — clock and ship log together.";
   if (!state.cabinetOpen) return "Objective: the iron key fits something glass. Look right.";
   if (!state.tankDrained) return "Objective: something rusted needs oil before it will turn.";
-  if (!state.safeOpen) return "Objective: the wall safe wants four symbols in the keeper's order.";
+  if (!state.alcoveLit) return "Objective: the dark alcove hides something. It wants a flame.";
+  if (!state.safeCleaned) return "Objective: grime hides the safe's symbols. A rag, some oil…";
+  if (!state.safeOpen) return "Objective: four symbols — the book's order, corrected for high water.";
   if (!state.brassKeyUsed) return "Objective: use the brass key on Lock I of the vault door.";
   if (!state.keypadSolved) return "Objective: speak four numbers to Lock II, in the mural's order.";
   if (!state.wheelTurned) return "Objective: fit the handle and turn the tide wheel, Lock III.";
@@ -156,9 +308,9 @@ export function lockProgress(state) {
 export function hintLadderForState(state) {
   if (!state.drawerOpen) {
     return [
-      "The drawer dials want three numbers. Something in this room stopped at a memorable moment.",
-      "Look at the clock above the desk — and read the tide chart beside the lamp.",
-      "The clock stopped at 7:24. Set the drawer dials to 7 - 2 - 4.",
+      "The drawer dials want three numbers. Something stopped at a memorable moment — but the keeper had a habit about it.",
+      "The clock stopped at 7:24. The ship log on the desk says the dials run one hour fast. Cross-reference them.",
+      "7:24 plus one hour: set the drawer dials to 8 - 2 - 4. (The radio's numbers are a decoy.)",
     ];
   }
   if (!state.cabinetOpen) {
@@ -175,11 +327,25 @@ export function hintLadderForState(state) {
       "Click the valve: the oil can frees it, and the tank drains to show a handle and a number.",
     ];
   }
+  if (!state.alcoveLit) {
+    return [
+      "The alcove in the bookshelf is too dark to reach into. The cabinet and the drawer each held half of a flame.",
+      "Combine the candle with the matches: click one in the inventory, then click the other.",
+      "Light the candle, then click the dark alcove. The tide-wheel handle is inside.",
+    ];
+  }
+  if (!state.safeCleaned) {
+    return [
+      "Grime covers the safe's symbol buttons. Something soft, something oily.",
+      "Take the rag from the fallen chair and combine it with the oil can in the inventory.",
+      "Click the rag, then the oil can, to make an oily rag. Then click the wall safe to clean it.",
+    ];
+  }
   if (!state.safeOpen) {
     return [
-      "The safe wants symbols, not numbers. The keeper wrote the order down somewhere.",
-      "A book on the shelf is titled The Keeper's Order. Read it, then press the safe's symbols.",
-      "Press STAR, MOON, SHELL, WAVE on the wall safe.",
+      "The safe wants symbols in the keeper's order — but tonight is high water, and the book was written for low.",
+      "The book says STAR, MOON, SHELL, WAVE. The tide chart and shell labels correct it: on a groaning night, WAVE shoulders before SHELL.",
+      "Press STAR, MOON, WAVE, SHELL on the wall safe.",
     ];
   }
   if (!state.brassKeyUsed) {
@@ -193,7 +359,7 @@ export function hintLadderForState(state) {
     return [
       "Four numbers, spoken in the mural's order: MOON, WAVE, STAR, SHELL. You have met all four.",
       "MOON is on the torn note, WAVE was etched in the tank, STAR in the book, SHELL counted on the rug.",
-      "MOON 2, WAVE 7, STAR 4, SHELL 9 — enter 2 7 4 9 on the keypad.",
+      "MOON 2, WAVE 7, STAR 4, SHELL 9 — enter 2 7 4 9. (The log's 1909 code, 2947, is a decoy.)",
     ];
   }
   if (!state.wheelTurned) {
@@ -209,13 +375,13 @@ export function hintLadderForState(state) {
 export const FEEDBACK = {
   drawerLocked: "Three brass dials. They want a number the room remembers.",
   drawerWrong: "The dials click… and hold. That is not the number.",
-  drawerOpen: "The drawer sighs open: an iron key and a torn note.",
+  drawerOpen: "The drawer sighs open: an iron key, a torn note, and dry matches.",
   cabinetLocked: "Locked. Behind the glass, an oil can glints.",
-  cabinetOpen: "The cabinet opens. You take the oil can.",
+  cabinetOpen: "The cabinet opens. You take the oil can and a stub candle.",
   valveRusted: "The valve will not budge. Rust has it by the throat.",
   valveOiled: "Oil creeps into the rust. Now — turn.",
-  tankDrained: "Water rushes out. In the shallows: a crank handle, and etched letters.",
-  safeLocked: "Four symbol buttons: moon, wave, star, shell. An order, then.",
+  tankDrained: "Water rushes out. In the shallows: etched letters, and no handle — it is hidden elsewhere.",
+  safeLocked: "Four symbol buttons under forty years of grime. Clean them first.",
   safeWrong: "A dull thunk. The safe resets its symbols.",
   safeOpen: "The safe swings open on the brass door key.",
   keypadLocked: "The keypad wakes. Four digits, in the mural's order.",

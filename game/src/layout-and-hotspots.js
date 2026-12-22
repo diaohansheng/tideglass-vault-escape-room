@@ -45,6 +45,16 @@ export const ROOM_HOTSPOTS = [
   { id: "cabinet", label: "Glass cabinet", rect: { x: 1036, y: 128, w: 180, h: 180 } },
   { id: "safe", label: "Wall safe — symbol buttons", rect: { x: 1036, y: 332, w: 180, h: 160 } },
   { id: "rug", label: "Shell rug", rect: { x: 330, y: 528, w: 580, h: 66 } },
+  { id: "radio", label: "Old radio — static", rect: { x: 66, y: 138, w: 80, h: 46 } },
+  { id: "shipLog", label: "Keeper's ship log", rect: { x: 400, y: 334, w: 76, h: 38 } },
+  { id: "shellCollection", label: "Shell collection, labelled by year", rect: { x: 1046, y: 504, w: 168, h: 56 } },
+  { id: "oldPhoto", label: "Photograph, 1909", rect: { x: 262, y: 150, w: 58, h: 74 } },
+  { id: "barometer", label: "Barometer — falling", rect: { x: 262, y: 246, w: 58, h: 64 } },
+  { id: "darkAlcove", label: "Dark alcove in the bookshelf", rect: { x: 146, y: 424, w: 84, h: 64 } },
+  { id: "portrait", label: "Keeper portrait — E. Vane, 1911", rect: { x: 441, y: 91, w: 68, h: 86 } },
+  { id: "fallenChair", label: "Fallen chair", rect: { x: 258, y: 516, w: 92, h: 84 } },
+  { id: "unsentLetters", label: "Unsent letters", rect: { x: 350, y: 582, w: 120, h: 40 } },
+  { id: "tideGauge", label: "Tide gauge", rect: { x: 742, y: 140, w: 30, h: 190 } },
 ];
 
 // Five shards of glowing sea glass hide in plain sight around the room.

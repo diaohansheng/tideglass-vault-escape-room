@@ -780,7 +780,14 @@ export function drawWallSafe(ctx, state, safeEntry, hoverId) {
       strokeRounded(ctx, bx, by, 32, 40, 7, pressed ? PALETTE.brassBright : "rgba(160,210,205,0.5)", 2);
       drawKeeperSymbol(ctx, symbol, bx + 16, by + 20, 11, pressed ? "#2a1d08" : PALETTE.brassBright);
     });
-    drawText(ctx, safeEntry.length ? `order so far: ${safeEntry.join(" → ")}` : "press 4 symbols in order", safe.x + safe.w / 2, safe.y + 118, {
+    if (!state.safeCleaned) {
+      // Forty years of lamp grime bury the buttons until an oily rag lifts it.
+      fillRounded(ctx, safe.x + 16, safe.y + 50, safe.w - 32, 52, 8, "rgba(58,44,20,0.72)");
+      drawText(ctx, "grimed over", safe.x + safe.w / 2, safe.y + 76, {
+        font: "italic bold 14px Georgia, serif", color: "#d8c49c", align: "center",
+      });
+    }
+    drawText(ctx, !state.safeCleaned ? "clean the buttons first" : safeEntry.length ? `order so far: ${safeEntry.join(" → ")}` : "press 4 symbols in order", safe.x + safe.w / 2, safe.y + 118, {
       font: "italic 12.5px Georgia, serif", color: PALETTE.parchmentDim, align: "center",
     });
   }

@@ -8,8 +8,8 @@ import {
   playUnlock, playDenied, playPickup, playCreak, playSplash, playEscapeChime,
 } from "./sound-synth.js";
 
-export const DRAWER_CODE = [7, 2, 4]; // the stopped clock: 7:24
-export const SAFE_ORDER = ["star", "moon", "shell", "wave"]; // The Keeper's Order
+export const DRAWER_CODE = [8, 2, 4]; // clock 7:24, dials one hour fast (ship log)
+export const SAFE_ORDER = ["star", "moon", "wave", "shell"]; // book order, high-water correction
 export const KEYPAD_CODE = "2749"; // MOON 2 · WAVE 7 · STAR 4 · SHELL 9
 
 export function tryDrawerDials(state, dialValues, fx) {
@@ -24,6 +24,7 @@ export function tryDrawerDials(state, dialValues, fx) {
   state.drawerOpen = true;
   grantItem(state, "cabinetKey");
   grantItem(state, "tornNote");
+  grantItem(state, "matches");
   markProgress(state);
   setToast(state, FEEDBACK.drawerOpen);
   playUnlock();
@@ -46,6 +47,7 @@ export function tryOpenCabinet(state, fx) {
   state.cabinetOpen = true;
   removeItem(state, "cabinetKey");
   grantItem(state, "oilCan");
+  grantItem(state, "candle");
   markProgress(state);
   setToast(state, FEEDBACK.cabinetOpen);
   playUnlock();
@@ -74,7 +76,6 @@ export function tryValve(state, fx) {
     return true;
   }
   state.tankDrained = true;
-  grantItem(state, "wheelHandle");
   markProgress(state);
   setToast(state, FEEDBACK.tankDrained);
   playSplash();

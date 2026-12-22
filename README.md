@@ -15,7 +15,19 @@ inventory, and ask for a hint only once the room has truly stalled.
 A storm presses on the glass: lightning, fog under the door, a portrait
 whose eyes follow you, and the last keeper's log entry to explain none of it.
 Five shards of glowing sea glass hide around the room for collectors;
-the ending ranks your escape by shards found, time, clicks and hints.
+carrying all five out unlocks a hidden second ending, the keeper's
+truth. The chain now interlocks ten steps deep: the drawer dials need
+the stopped clock cross-referenced with the ship log (the dials run an
+hour fast), the safe's symbol order is the book's order corrected for
+high water by the tide chart and shell labels, and two combinations
+are mandatory — candle plus matches to light the dark alcove where the
+wheel handle hides, and rag plus oil to clean the safe's grimed symbol
+buttons. Decoy clues are planted with tells: a 1909 keypad code in
+brown ink (the keypad was replaced in 1912) and a radio reading a
+years-old forecast. Ten lore objects — radio, ship log, shell
+collection, scratched photograph, falling barometer, unsent letters,
+fallen chair, portrait, tide gauge, dark alcove — carry the story,
+and graded hints (nudge, reasoning, answer) only arrive after a stall.
 A synthesised suspense score plays underneath — a breathing minor-key
 drone, sparse dissonant piano, a heartbeat that surfaces as each lock
 falls, string-swell stingers on unlocks and lightning, and a brief
@@ -41,12 +53,14 @@ Or serve the `game/` folder with any static file server and open
 ## How to play
 
 - Click objects in the room to inspect and use them; hover names them.
-- Found items go to the inventory along the bottom; click one to read it.
-- Esc closes a close-up, H asks for a hint, M mutes, R restarts.
+- Found items go to the inventory along the bottom; click one to read
+  it, click a second item to try combining the pair.
+- Some clues are old and lie; check their dates and ink.
+- Esc closes a close-up, H asks for a graded hint, M mutes, R restarts.
 - The objective banner always names the next job; the padlocks at the
   bottom right track the door's three locks.
-- Five sea-glass shards glow in plain sight; click to collect them all
-  for the best ending rank.
+- Five sea-glass shards glow in plain sight; collect all five for the
+  hidden ending. Fewer shards, and it knows your name.
 
 ---
 

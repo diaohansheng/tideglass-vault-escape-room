@@ -8,7 +8,7 @@ import {
   drawBrushedMetal, drawCornerRivets, drawPaperTexture,
   drawPanelShadow, drawOrnamentalRule,
 } from "./drawing-helpers.js";
-import { INTRO_LINES, HOW_TO_PLAY_LINES, ENDING_LINES, GAME_TITLE } from "./story-and-clues.js";
+import { INTRO_LINES, HOW_TO_PLAY_LINES, ENDING_LINES, HIDDEN_ENDING_LINES, GAME_TITLE } from "./story-and-clues.js";
 import { formatElapsed } from "./game-state.js";
 
 export const PANEL = { x: 330, y: 104, w: 620, h: 512 };
@@ -164,7 +164,7 @@ function drawOverlayPanel(ctx, state, ui, hoverButtonId) {
 }
 
 function drawIntroPanel(ctx, state, hoverButtonId) {
-  drawPanelShell(ctx, GAME_TITLE, "an escape room in one room · three locks · every clue in plain sight", 34);
+  drawPanelShell(ctx, GAME_TITLE, "one room · three locks · decoy clues · two endings", 34);
   // The four keeper symbols flank the start button like a maker's mark.
   drawKeeperSymbol(ctx, "moon", 436, 539, 14, PALETTE.brassBright);
   drawKeeperSymbol(ctx, "wave", 474, 539, 14, PALETTE.tealGlow);
@@ -199,10 +199,16 @@ function drawIntroPanel(ctx, state, hoverButtonId) {
 }
 
 function drawEndingPanel(ctx, state, ui, hoverButtonId) {
-  drawPanelShell(ctx, "YOU ARE OUT", "the tideglass vault · escaped");
-  radialGlow(ctx, 640, 228, 150, "rgba(255,214,150,0.9)", 0.65);
-  drawKeeperSymbol(ctx, "star", 640, 222, 30, PALETTE.brassBright);
-  ENDING_LINES.forEach((line, index) => {
+  const hiddenEnding = state.seaGlass.length === 5;
+  drawPanelShell(ctx,
+    hiddenEnding ? "THE KEEPER'S TRUTH" : "YOU ARE OUT",
+    hiddenEnding
+      ? "hidden ending · ending 2 of 2 · all five shards carried out"
+      : "ending 1 of 2 · the tideglass vault · escaped");
+  radialGlow(ctx, 640, 228, 150, hiddenEnding ? "rgba(87,230,200,0.9)" : "rgba(255,214,150,0.9)", 0.65);
+  drawKeeperSymbol(ctx, hiddenEnding ? "wave" : "star", 640, 222, 30,
+    hiddenEnding ? "#57e6c8" : PALETTE.brassBright);
+  (hiddenEnding ? HIDDEN_ENDING_LINES : ENDING_LINES).forEach((line, index) => {
     drawText(ctx, line, 640, 268 + index * 21, {
       font: "17.5px Georgia, serif", color: PALETTE.parchment, align: "center",
     });
@@ -210,6 +216,8 @@ function drawEndingPanel(ctx, state, ui, hoverButtonId) {
   const shards = state.seaGlass.length;
   const rank = shards === 5 && state.hintsUsed === 0
     ? "Rank: Keeper of the Tideglass — every shard, no whispers."
+    : shards === 5
+      ? "Rank: Keeper of the Tideglass — the tide counted, and let you go."
     : shards >= 3
       ? "Rank: Tide-walker — the sea glass remembers you."
       : shards >= 1
@@ -240,7 +248,7 @@ function drawReadingPanel(ctx, ui, hoverButtonId) {
 }
 
 function drawDrawerPanel(ctx, state, ui, hoverButtonId) {
-  drawPanelShell(ctx, "Desk drawer — dial lock", "three brass dials · the room remembers the number");
+  drawPanelShell(ctx, "Desk drawer — dial lock", "three brass dials · clock and ship log, cross-referenced");
   if (state.drawerOpen) {
     drawText(ctx, "The drawer stands open.", 640, 330, { font: "20px Georgia, serif", color: PALETTE.parchment, align: "center" });
     drawText(ctx, "An iron cabinet key and a torn note were inside.", 640, 368, {
@@ -331,7 +339,7 @@ function drawKeypadPanel(ctx, state, ui, hoverButtonId) {
 }
 
 function drawSafePanel(ctx, state, ui, hoverButtonId) {
-  drawPanelShell(ctx, "Wall safe — symbol lock", "four symbols in the keeper's order · the order is written down somewhere");
+  drawPanelShell(ctx, "Wall safe — symbol lock", "the book's order, corrected for high water · chart outranks book tonight");
   if (state.safeOpen) {
     drawPadlockIcon(ctx, 640, 330, 46, true, PALETTE.okGreen);
     drawText(ctx, "The safe stands open. The brass key is yours.", 640, 430, {

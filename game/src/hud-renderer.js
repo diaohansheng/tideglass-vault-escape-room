@@ -5,7 +5,7 @@ import { TOP_BAR, INVENTORY_BAR, TOP_BUTTONS, inventorySlotRect, INVENTORY_SLOTS
 import {
   PALETTE, fillRounded, strokeRounded, verticalGradient, drawText,
   drawKeeperSymbol, drawKeyIcon, drawPadlockIcon,
-  drawBrushedMetal, drawRivets,
+  drawBrushedMetal, drawRivets, radialGlow,
 } from "./drawing-helpers.js";
 import { GAME_TITLE, ITEM_CATALOG, objectiveForState, lockProgress } from "./story-and-clues.js";
 import { formatElapsed, hintIsAvailable } from "./game-state.js";
@@ -87,7 +87,7 @@ export function drawInventoryBar(ctx, state, hoverItemIndex) {
   drawRivets(ctx, [[14, bar.y + 14], [1266, bar.y + 14], [14, bar.y + bar.h - 14], [1266, bar.y + bar.h - 14]], 3.4);
 
   drawText(ctx, "INVENTORY", 28, bar.y + 30, { font: "bold 16px Georgia, serif", color: PALETTE.brassBright });
-  drawText(ctx, "what you have found", 28, bar.y + 52, { font: "italic 12.5px Georgia, serif", color: "#8fb3ad" });
+  drawText(ctx, "click two items to combine", 28, bar.y + 52, { font: "italic 12.5px Georgia, serif", color: "#8fb3ad" });
   // Sea-glass collection: five diamonds, filled as shards are found.
   drawText(ctx, "SEA GLASS", 28, bar.y + 80, { font: "bold 11px Georgia, serif", color: "#57e6c8" });
   for (let i = 0; i < 5; i += 1) {
@@ -146,7 +146,56 @@ export function drawInventoryItemIcon(ctx, itemId, cx, cy) {
   else if (itemId === "brassKey") drawKeyIcon(ctx, cx, cy, 26, PALETTE.brassBright);
   else if (itemId === "oilCan") drawOilCanShape(ctx, cx, cy + 20, 0.62);
   else if (itemId === "wheelHandle") drawWheelHandleShape(ctx, cx, cy + 4, 0.78, PALETTE.brassBright);
-  else if (itemId === "tornNote") {
+  else if (itemId === "rag" || itemId === "oilyRag") {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(0.35);
+    fillRounded(ctx, -22, -14, 44, 28, 7, itemId === "oilyRag" ? "#8a7a52" : "#b9c4bb");
+    ctx.strokeStyle = itemId === "oilyRag" ? "rgba(60,45,15,0.8)" : "rgba(70,90,80,0.7)";
+    ctx.lineWidth = 1.8;
+    for (const dy of [-5, 3]) {
+      ctx.beginPath();
+      ctx.moveTo(-18, dy);
+      ctx.quadraticCurveTo(0, dy + 6, 18, dy);
+      ctx.stroke();
+    }
+    if (itemId === "oilyRag") drawKeeperSymbol(ctx, "wave", 8, -4, 7, "#fff2d8");
+    ctx.restore();
+  } else if (itemId === "matches") {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-0.12);
+    fillRounded(ctx, -24, -13, 48, 26, 4, "#7a3b2e");
+    fillRounded(ctx, -24, -13, 48, 9, 4, "#a8543f");
+    drawText(ctx, "MATCHES", 0, 6, { font: "bold 9px Georgia, serif", color: "#f2d8c9", align: "center" });
+    ctx.restore();
+  } else if (itemId === "candle" || itemId === "litCandle") {
+    ctx.save();
+    ctx.translate(cx, cy);
+    fillRounded(ctx, -9, -8, 18, 30, 4, "#efe3c6");
+    ctx.fillStyle = "#d8c096";
+    ctx.beginPath();
+    ctx.ellipse(0, -8, 9, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#3a2a14";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -8);
+    ctx.lineTo(0, -14);
+    ctx.stroke();
+    if (itemId === "litCandle") {
+      radialGlow(ctx, 0, -20, 26, "rgba(255,190,110,0.95)", 0.8);
+      ctx.beginPath();
+      ctx.ellipse(0, -20, 5.5, 10, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffc46b";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(0, -17, 2.6, 5.5, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#fff2d8";
+      ctx.fill();
+    }
+    ctx.restore();
+  } else if (itemId === "tornNote") {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(-0.08);
